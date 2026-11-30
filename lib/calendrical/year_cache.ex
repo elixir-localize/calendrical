@@ -7,6 +7,10 @@ defmodule Calendrical.YearCache do
   # first seen. Each takes from tens of microseconds to milliseconds of
   # astronomy, and a date's every question asks it again.
   #
+  # Calendrical keeps two facts about a calendar here too: that a module is
+  # a calendar (`Calendrical.calendar_module?/1`), and the month lengths
+  # sampled from its years (`Calendrical.Month.lengths/1`).
+  #
   # An entry is a pure function of its key, so a value read here is the
   # value the astronomy would give, and two processes that work out the
   # same key at once store the same value. A computation that raises or

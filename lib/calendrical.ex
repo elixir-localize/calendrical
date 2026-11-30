@@ -838,17 +838,24 @@ defmodule Calendrical do
   """
   @spec calendar_module?(module()) :: boolean()
   def calendar_module?(module) when is_atom(module) do
-    :persistent_term.get({__MODULE__, :calendar_module, module}, false) or
-      (Code.ensure_loaded?(module) and Calendrical.Base.Common.calendar_behaviours?(module) and
-         known_calendar_module(module))
+    answer =
+      Calendrical.YearCache.fetch_ok({:calendar_module, module}, fn ->
+        calendar_behaviours(module)
+      end)
+
+    match?({:ok, true}, answer)
   end
 
   # A module found to be a calendar is one for as long as it is loaded, so
-  # it is asked for its behaviours once. One that is no calendar is asked
-  # each time: a calendar created at runtime is none until it is created.
-  defp known_calendar_module(module) do
-    :persistent_term.put({__MODULE__, :calendar_module, module}, true)
-    true
+  # its answer is kept in `Calendrical.YearCache`. One that is no calendar
+  # answers `false`, which is not kept, and is asked each time: a calendar
+  # created at runtime is none until it is created.
+  defp calendar_behaviours(module) do
+    if Code.ensure_loaded?(module) and Calendrical.Base.Common.calendar_behaviours?(module) do
+      {:ok, true}
+    else
+      false
+    end
   end
 
   # Whether options for a month calendar describe the default calendar: a

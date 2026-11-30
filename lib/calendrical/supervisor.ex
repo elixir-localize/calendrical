@@ -6,7 +6,9 @@ defmodule Calendrical.Supervisor do
   Calendrical with Localize as the provider of its calendars:
 
   * `Calendrical.YearCache` owns the table in which the calendars
-    reckoned by astronomy keep what they work out about a year.
+    reckoned by astronomy keep what they work out about a year, and in
+    which Calendrical keeps which modules are calendars and the month
+    lengths a calendar's years were sampled for.
 
   * `Calendrical.Compiler` creates the calendars made at runtime, such
     as a territory's reform calendar or a calendar made with
@@ -60,8 +62,9 @@ defmodule Calendrical.Supervisor do
 
   Starts the `:astro` application when neither it nor `Astro.Supervisor`
   is running, then `Calendrical.YearCache` and `Calendrical.Compiler`,
-  then registers `Calendrical` as Localize's calendar provider, which
-  `Localize.Calendar.register_provider/1` describes. Registering again
+  then keeps the era data of every CLDR calendar in `:persistent_term`
+  and registers `Calendrical` as Localize's calendar provider, which
+  `Localize.Calendar.register_provider/1` describes. Doing either again
   is harmless. The supervisor is registered as `Calendrical.Supervisor`.
 
   ### Arguments
@@ -174,8 +177,10 @@ defmodule Calendrical.Supervisor do
   # ask for the calendar a locale's `-u-ca-` names. Registering answers for
   # it: `Calendrical.calendar_from_cldr_calendar_type/1` maps the type to the
   # calendar that keeps it. Done here, not in the application, so that it is
-  # done however the supervisor is started.
+  # done however the supervisor is started. The era data is kept here for
+  # the same reason, so that no call writes `:persistent_term`.
   defp after_start do
+    :ok = Calendrical.Era.keep_era_data()
     Localize.Calendar.register_provider(Calendrical)
   end
 end

@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 * `Calendrical.Month`, `Week`, `Period`, `Era`, `Info` and `Shift` are documented as internals: each is called by a calendar's callback with the calendar itself.
 
+* No call writes `:persistent_term`: `Calendrical.Supervisor` keeps the era data when it starts, and `calendar_module?/1` and sampled month lengths are kept in its cache table.
+
 ### Fixed
 
 * The functions that take a calendar where there is no date (the date constructors, `convert/2`, `first_day_of_year/2` and the like, the `Calendrical.Interval` constructors and the `:calendar` options) return `{:error, %Calendrical.InvalidCalendarModuleError{}}` for anything else, where most raised.

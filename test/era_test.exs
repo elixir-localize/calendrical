@@ -229,7 +229,7 @@ defmodule Calendrical.EraTest do
   end
 
   describe "era_data/1" do
-    test "is cached in persistent_term after first access" do
+    test "is the data kept in persistent_term when Calendrical starts" do
       data = Era.era_data(Calendrical.Persian)
       assert :persistent_term.get({Calendrical.Era, :persian}) == data
       assert Era.era_data(Calendrical.Persian) == data

@@ -8,7 +8,7 @@ defmodule Calendrical.Era do
   it. Ask the calendar's own callback, or a `Calendrical` function of a
   date, which reads the calendar from the date, instead.
 
-  Era definitions come from the [era data in CLDR](https://github.com/unicode-org/cldr/blob/main/common/supplemental/supplementalData.xml) as Localize publishes it, where every era boundary is a proleptic Gregorian date. CLDR 49 carries the Japanese eras from Meiji onwards only; Localize supplies the earlier ones from its curated set, converted from their lunisolar proclamation dates. On first access the boundaries for a calendar type are resolved to ISO day counts and cached in `:persistent_term`, so lookups are lock-free and copy-free with no compile-time code generation.
+  Era definitions come from the [era data in CLDR](https://github.com/unicode-org/cldr/blob/main/common/supplemental/supplementalData.xml) as Localize publishes it, where every era boundary is a proleptic Gregorian date. CLDR 49 carries the Japanese eras from Meiji onwards only; Localize supplies the earlier ones from its curated set, converted from their lunisolar proclamation dates. The boundaries for every CLDR calendar type are resolved to ISO day counts once, when `Calendrical.Supervisor` starts, and kept in `:persistent_term`, so lookups are lock-free and copy-free with no compile-time code generation and no call writes there. Without the supervisor each lookup resolves them again and keeps nothing.
 
   Two year-numbering styles cover all CLDR calendars:
 
@@ -473,8 +473,8 @@ defmodule Calendrical.Era do
   Returns the resolved era data of a calendar: CLDR's eras for the era
   calendar of its `info/0`.
 
-  The data is computed on first access and cached in
-  `:persistent_term`.
+  The data is kept in `:persistent_term` when `Calendrical.Supervisor`
+  starts, and worked out on each call without it.
 
   ### Arguments
 
@@ -531,21 +531,32 @@ defmodule Calendrical.Era do
     end
   end
 
-  # The era data of a CLDR calendar type, built once and kept in
-  # `:persistent_term`. The type is a calendar's own `era_calendar_type`,
-  # never a caller's.
-  defp era_data_of_type(cldr_calendar_type) when is_atom(cldr_calendar_type) do
-    key = {__MODULE__, cldr_calendar_type}
-
-    case :persistent_term.get(key, :__not_loaded__) do
-      :__not_loaded__ ->
-        value = build_era_data(cldr_calendar_type)
-        :persistent_term.put(key, value)
-        value
-
-      value ->
-        value
+  @doc false
+  # Keeps the era data of every CLDR calendar type with eras in
+  # `:persistent_term`, called by `Calendrical.Supervisor` when it starts,
+  # so that no call writes there. Keeping an equal value again is a no-op
+  # for `:persistent_term`, so a restart costs nothing.
+  @spec keep_era_data() :: :ok
+  def keep_era_data do
+    for {cldr_calendar_type, %{eras: [_ | _]}} <- Localize.SupplementalData.calendars() do
+      :persistent_term.put(era_key(cldr_calendar_type), build_era_data(cldr_calendar_type))
     end
+
+    :ok
+  end
+
+  # The era data of a CLDR calendar type, as kept when Calendrical started,
+  # or worked out afresh where it was not. The type is a calendar's own
+  # `era_calendar_type`, never a caller's.
+  defp era_data_of_type(cldr_calendar_type) when is_atom(cldr_calendar_type) do
+    case :persistent_term.get(era_key(cldr_calendar_type), nil) do
+      nil -> build_era_data(cldr_calendar_type)
+      era_data -> era_data
+    end
+  end
+
+  defp era_key(cldr_calendar_type) do
+    {__MODULE__, cldr_calendar_type}
   end
 
   # Scan the records (most recent first) for the era containing

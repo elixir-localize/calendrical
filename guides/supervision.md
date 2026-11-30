@@ -2,11 +2,13 @@
 
 Calendrical runs two processes, both under `Calendrical.Supervisor`:
 
-* `Calendrical.YearCache` owns the table in which the calendars reckoned by astronomy (the Persian, lunisolar and observational Islamic calendars) keep what they work out about a year.
+* `Calendrical.YearCache` owns the table in which the calendars reckoned by astronomy (the Persian, lunisolar and observational Islamic calendars) keep what they work out about a year, and in which Calendrical keeps which modules are calendars and the month lengths it samples from a calendar's years. The table is cleared when it reaches 100,000 entries.
 
 * `Calendrical.Compiler` creates the calendars made at runtime, such as a territory's reform calendar or a calendar made with `Calendrical.new/3`, one at a time.
 
-Once they are running, the supervisor registers Calendrical with Localize as the provider of its calendars, so that a locale's `-u-ca-` extension names a Calendrical calendar.
+Once they are running, the supervisor keeps the era data of every CLDR calendar in `:persistent_term`, about 0.2 ms of work, so that no call writes there, and registers Calendrical with Localize as the provider of its calendars, so that a locale's `-u-ca-` extension names a Calendrical calendar.
+
+Without the supervisor nothing is kept: a calendar reckoned by astronomy works its years out on each call, and the era data and month lengths are worked out again each time they are asked for. The answers are the same, only slower; a calendar made at runtime, which needs `Calendrical.Compiler`, is the one thing that cannot be had.
 
 By default this supervisor is started when the `:calendrical` application starts, and there is nothing to do. This guide is for an application that prefers to start Calendrical in its own supervision tree, as Localize allows too, typically to control the order in which it starts relative to the application's own processes.
 
@@ -15,7 +17,7 @@ By default this supervisor is started when the `:calendrical` application starts
 ```elixir
 def deps do
   [
-    {:calendrical, "~> 2.5"}
+    {:calendrical, "~> 2.6"}
   ]
 end
 ```
@@ -29,7 +31,7 @@ Mark the dependency `runtime: false`, so that Mix compiles Calendrical but does 
 ```elixir
 def deps do
   [
-    {:calendrical, "~> 2.5", runtime: false}
+    {:calendrical, "~> 2.6", runtime: false}
   ]
 end
 ```

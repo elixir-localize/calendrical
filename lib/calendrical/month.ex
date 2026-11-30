@@ -633,8 +633,9 @@ defmodule Calendrical.Month do
   @doc """
   Returns the lengths the months of the calendar can have, by month: the
   lengths its `c:Calendrical.info/0` states, or those found by sampling
-  its years, once, over one cycle of its years where it has one and
-  otherwise over thirty years from the year that holds 1 January 2000.
+  its years over one cycle of its years where it has one and otherwise
+  over thirty years from the year that holds 1 January 2000. A sample is
+  kept in Calendrical's cache table while `Calendrical.Supervisor` runs.
 
   ### Arguments
 
@@ -658,18 +659,10 @@ defmodule Calendrical.Month do
     end
   end
 
+  # Sampled once and kept in `Calendrical.YearCache`, or sampled on each
+  # call where Calendrical is not started.
   defp sampled_lengths(calendar) do
-    key = {__MODULE__, :lengths, calendar}
-
-    case :persistent_term.get(key, :none) do
-      :none ->
-        lengths = sample_lengths(calendar)
-        :persistent_term.put(key, lengths)
-        lengths
-
-      lengths ->
-        lengths
-    end
+    Calendrical.YearCache.fetch({:month_lengths, calendar}, fn -> sample_lengths(calendar) end)
   end
 
   defp sample_lengths(calendar) do
