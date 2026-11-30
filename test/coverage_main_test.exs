@@ -495,7 +495,7 @@ defmodule Calendrical.CoverageMainTest do
   describe "date constructors" do
     test "date_from_tuple/1,2" do
       assert Calendrical.date_from_tuple({2019, 3, 25}) ==
-               %Date{calendar: Calendrical.Gregorian, year: 2019, month: 3, day: 25}
+               ~D[2019-03-25 Calendrical.Gregorian]
 
       assert {:error, %Calendrical.InvalidDateError{}} =
                Calendrical.date_from_tuple({2019, 2, 29})
@@ -503,7 +503,7 @@ defmodule Calendrical.CoverageMainTest do
 
     test "date_from_list/1,2" do
       assert Calendrical.date_from_list(year: 2019, month: 3, day: 25) ==
-               %Date{calendar: Calendrical.Gregorian, year: 2019, month: 3, day: 25}
+               ~D[2019-03-25 Calendrical.Gregorian]
 
       assert {:error, %Calendrical.InvalidDateError{}} =
                Calendrical.date_from_list(year: 2019, month: 2, day: 29)
@@ -514,7 +514,7 @@ defmodule Calendrical.CoverageMainTest do
 
     test "date_from_day_of_year/2,3" do
       assert Calendrical.date_from_day_of_year(2019, 32) ==
-               %Date{calendar: Calendrical.Gregorian, year: 2019, month: 2, day: 1}
+               ~D[2019-02-01 Calendrical.Gregorian]
 
       assert {:error, %Calendrical.InvalidDateError{}} =
                Calendrical.date_from_day_of_year(2019, 366)
@@ -524,7 +524,7 @@ defmodule Calendrical.CoverageMainTest do
     end
 
     test "date_from_iso_days/2 with a tuple and an integer" do
-      expected = %Date{calendar: Calendrical.Gregorian, year: 2019, month: 1, day: 1}
+      expected = ~D[2019-01-01 Calendrical.Gregorian]
 
       assert Calendrical.date_from_iso_days({737_425, {0, 86_400_000_000}}, Calendrical.Gregorian) ==
                expected
@@ -561,7 +561,9 @@ defmodule Calendrical.CoverageMainTest do
   describe "coerce_iso_calendar/1" do
     test "passes errors through" do
       assert {:error, %Calendrical.InvalidDateError{}} =
-               Calendrical.coerce_iso_calendar({:error, %Calendrical.InvalidDateError{}})
+               Calendrical.coerce_iso_calendar(
+                 {:error, Calendrical.InvalidDateError.exception([])}
+               )
     end
 
     test "relabels a date" do
@@ -765,7 +767,7 @@ defmodule Calendrical.CoverageMainTest do
     end
 
     test "with Inspect.Opts" do
-      assert Calendrical.inspect(~D[2026-07-05], %Inspect.Opts{}) == "~D[2026-07-05]"
+      assert Calendrical.inspect(~D[2026-07-05], Inspect.Opts.new([])) == "~D[2026-07-05]"
     end
   end
 
@@ -775,10 +777,10 @@ defmodule Calendrical.CoverageMainTest do
       assert Calendrical.validate_calendar(Calendrical.Gregorian) == {:ok, Calendrical.Gregorian}
 
       assert Calendrical.validate_calendar(Enum) ==
-               {:error, %Calendrical.InvalidCalendarModuleError{module: Enum}}
+               {:error, Calendrical.InvalidCalendarModuleError.exception(module: Enum)}
 
       assert Calendrical.validate_calendar("nope") ==
-               {:error, %Calendrical.InvalidCalendarModuleError{module: "nope"}}
+               {:error, Calendrical.InvalidCalendarModuleError.exception(module: "nope")}
     end
 
     test "calendar_from_cldr_calendar_type" do
@@ -786,7 +788,7 @@ defmodule Calendrical.CoverageMainTest do
                {:ok, Calendrical.Gregorian}
 
       assert Calendrical.calendar_from_cldr_calendar_type(:nope) ==
-               {:error, %Localize.UnknownCalendarError{calendar: :nope}}
+               {:error, Localize.UnknownCalendarError.exception(calendar: :nope)}
     end
   end
 
@@ -843,36 +845,39 @@ defmodule Calendrical.CoverageMainTest do
   describe "error constructors" do
     test "calendar and territory errors" do
       assert Calendrical.calendar_error(:foo) ==
-               %Localize.UnknownCalendarError{calendar: :foo}
+               Localize.UnknownCalendarError.exception(calendar: :foo)
 
       assert Calendrical.unknown_calendar_error(:foo) ==
-               %Localize.UnknownCalendarError{calendar: :foo}
+               Localize.UnknownCalendarError.exception(calendar: :foo)
 
       assert Calendrical.unknown_territory_error(:foo) ==
-               %Localize.UnknownTerritoryError{territory: :foo}
+               Localize.UnknownTerritoryError.exception(territory: :foo)
 
       assert Calendrical.invalid_calendar_error(Enum) ==
-               %Calendrical.InvalidCalendarModuleError{module: Enum}
+               Calendrical.InvalidCalendarModuleError.exception(module: Enum)
     end
 
     test "missing field errors" do
       assert Calendrical.missing_date_error("f", 1, nil, nil) ==
-               %Calendrical.MissingFieldsError{
+               Calendrical.MissingFieldsError.exception(
                  function: "f",
                  fields: [year: 1, month: nil, day: nil]
-               }
+               )
 
       assert Calendrical.missing_year_month_error("f", nil, 2) ==
-               %Calendrical.MissingFieldsError{function: "f", fields: [year: nil, month: 2]}
+               Calendrical.MissingFieldsError.exception(
+                 function: "f",
+                 fields: [year: nil, month: 2]
+               )
 
       assert Calendrical.missing_year_error("f", nil) ==
-               %Calendrical.MissingFieldsError{function: "f", fields: [year: nil]}
+               Calendrical.MissingFieldsError.exception(function: "f", fields: [year: nil])
 
       assert Calendrical.missing_month_error("f", nil) ==
-               %Calendrical.MissingFieldsError{function: "f", fields: [month: nil]}
+               Calendrical.MissingFieldsError.exception(function: "f", fields: [month: nil])
 
       assert Calendrical.missing_day_error("f", nil) ==
-               %Calendrical.MissingFieldsError{function: "f", fields: [day: nil]}
+               Calendrical.MissingFieldsError.exception(function: "f", fields: [day: nil])
     end
   end
 

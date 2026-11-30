@@ -3925,10 +3925,10 @@ defmodule Calendrical do
 
   defp cldr_month(date) do
     {:error,
-     %Calendrical.MissingFieldsError{
+     Calendrical.MissingFieldsError.exception(
        function: "month_of_year",
        fields: [year: Map.get(date, :year), month: Map.get(date, :month)]
-     }}
+     )}
   end
 
   # The calendar whose CLDR data names a date's months, days and periods:
@@ -4715,7 +4715,7 @@ defmodule Calendrical do
 
   def date_from_iso_days(iso_day_number, calendar) do
     {year, month, day} = Calendar.ISO.date_from_iso_days(iso_day_number)
-    date = %Date{year: year, month: month, day: day, calendar: Calendar.ISO}
+    date = struct!(Date, year: year, month: month, day: day, calendar: Calendar.ISO)
 
     with {:ok, _calendar} <- validate_calendar(calendar),
          {:ok, date} <- convert_date(date, calendar) do

@@ -783,7 +783,7 @@ defmodule Calendrical.Composite.Compiler do
 
       defp date_at(iso_days) do
         {year, month, day} = date_from_iso_days(iso_days)
-        %Date{year: year, month: month, day: day, calendar: __MODULE__}
+        struct!(Date, year: year, month: month, day: day, calendar: __MODULE__)
       end
 
       @doc """

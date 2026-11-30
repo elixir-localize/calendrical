@@ -8,8 +8,9 @@
       name: "default",
       strict: true,
       # The house checks: an error tuple holds an exception
-      # (`Calendrical.Credo.ErrorTuple`), and a calendar is a calendar
-      # module (`Calendrical.Credo.CldrCalendarType`).
+      # (`Calendrical.Credo.ErrorTuple`), a calendar is a calendar module
+      # (`Calendrical.Credo.CldrCalendarType`), and a struct is built by
+      # its constructor (`Calendrical.Credo.StructLiteral`).
       requires: [".credo/checks/*.ex"],
       files: %{
         included: ["lib/", "test/"],
@@ -33,6 +34,12 @@
           # (`Calendrical.Credo.CldrCalendarType`, rule 10). Only `lib/` is
           # checked: the tests give CLDR types to show them refused.
           {Calendrical.Credo.CldrCalendarType, files: %{included: ["lib/"]}},
+
+          # A struct is built with `struct/2`, `struct!/2` or its module's
+          # constructor; `%Module{}` appears only where a pattern does
+          # (`Calendrical.Credo.StructLiteral`, rule 15), in `lib/` and
+          # `test/` alike.
+          {Calendrical.Credo.StructLiteral, []},
 
           # Test support fixtures do not need moduledocs.
           {Credo.Check.Readability.ModuleDoc, files: %{excluded: ["test/"]}},

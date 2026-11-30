@@ -638,6 +638,6 @@ defmodule Calendrical.Week do
 
   defp date(calendar, iso_days) do
     {year, month, day} = calendar.date_from_iso_days(iso_days)
-    %Date{year: year, month: month, day: day, calendar: calendar}
+    struct!(Date, year: year, month: month, day: day, calendar: calendar)
   end
 end

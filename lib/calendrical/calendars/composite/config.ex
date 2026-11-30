@@ -167,7 +167,7 @@ defmodule Calendrical.Composite.Config do
                                   {iso_days, year, month, day, incoming}
                                 ], index} ->
       {last_year, _month, _day} = calendar.date_from_iso_days(iso_days - 1)
-      change = %Date{year: year, month: month, day: day, calendar: incoming}
+      change = struct!(Date, year: year, month: month, day: day, calendar: incoming)
 
       cond do
         index > 0 and iso_days == before -> refuse(:must_take_effect_on_different_days, change)

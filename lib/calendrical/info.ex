@@ -159,8 +159,8 @@ defmodule Calendrical.Info do
   def new(calendar, fields) when is_atom(calendar) do
     fields = Map.new(fields)
 
-    %__MODULE__{calendar: calendar}
-    |> struct!(fields)
+    __MODULE__
+    |> struct!(Map.put(fields, :calendar, calendar))
     |> Map.update!(:era_calendar_type, &(&1 || Map.get(fields, :cldr_calendar_type, :gregorian)))
     |> Map.update!(:parsing_calendar, &(&1 || calendar))
   end

@@ -1366,7 +1366,7 @@ defmodule Calendrical.Lunisolar do
       Solar.solar_longitude_day_on_or_after(longitude, start, offset_function(location_fun))
 
     {year, month, day} = Calendrical.Gregorian.date_from_iso_days(term_day)
-    {:ok, %Date{year: year, month: month, day: day, calendar: Calendrical.Gregorian}}
+    {:ok, struct!(Date, year: year, month: month, day: day, calendar: Calendrical.Gregorian)}
   end
 
   @doc """
@@ -2063,6 +2063,6 @@ defmodule Calendrical.Lunisolar do
   def location(iso_days, location_fun) do
     {latitude, longitude, altitude, offset} = location_fun.(iso_days)
     properties = %{offset: offset}
-    %Geo.PointZ{coordinates: {longitude, latitude, altitude}, properties: properties}
+    struct!(Geo.PointZ, coordinates: {longitude, latitude, altitude}, properties: properties)
   end
 end

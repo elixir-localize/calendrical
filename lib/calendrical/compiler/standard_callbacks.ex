@@ -339,10 +339,10 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       # varies (a leap month), and the day only checks that the date exists.
       def month_of_year(year, month, _day) when is_nil(month) do
         {:error,
-         %Calendrical.MissingFieldsError{
+         Calendrical.MissingFieldsError.exception(
            function: "month_of_year",
            fields: [year: year, month: month]
-         }}
+         )}
       end
 
       # With no year, the month must be one the calendar has, and the day,
@@ -953,7 +953,8 @@ defmodule Calendrical.Compiler.StandardCallbacks do
 
       """
       def days_in_month(nil) do
-        {:error, %Calendrical.MissingFieldsError{function: "days_in_month", fields: [month: nil]}}
+        {:error,
+         Calendrical.MissingFieldsError.exception(function: "days_in_month", fields: [month: nil])}
       end
 
       def days_in_month(month), do: Calendrical.Month.days_in_month(__MODULE__, month)

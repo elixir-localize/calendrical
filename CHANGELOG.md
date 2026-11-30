@@ -24,6 +24,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 * `Calendrical.Month`, `Week`, `Period`, `Era`, `Info` and `Shift` are documented as internals: each is called by a calendar's callback with the calendar itself.
 
+* Structs are built with `struct!/2` or their constructors, never a literal, held by the new `Calendrical.Credo.StructLiteral` check.
+
 * No call writes `:persistent_term`: `Calendrical.Supervisor` keeps the era data when it starts, and `calendar_module?/1` and sampled month lengths are kept in its cache table.
 
 ### Fixed

@@ -180,12 +180,7 @@ defmodule Calendrical.Week.Test do
     last_day_of_prior_period = prior_period.last
     {:ok, gregorian_prior_last} = Date.convert(last_day_of_prior_period, Calendrical.Gregorian)
 
-    assert gregorian_prior_last == %Date{
-             calendar: Calendrical.Gregorian,
-             day: 7,
-             month: 4,
-             year: 2019
-           }
+    assert gregorian_prior_last == ~D[2019-04-07 Calendrical.Gregorian]
   end
 
   # Without a year a month has the days of its weeks, and the last month

@@ -229,11 +229,11 @@ defmodule Calendrical.Laws do
 
   defp shift_failures(calendar, day, date, year, month, day_of_month) do
     checks = [
-      {%Duration{}, date},
-      {%Duration{day: 1}, calendar.date_from_iso_days(day + 1)},
-      {%Duration{week: 1}, calendar.date_from_iso_days(day + @days_in_week)},
-      {%Duration{month: 1}, :valid},
-      {%Duration{year: 1}, :valid}
+      {Duration.new!([]), date},
+      {Duration.new!(day: 1), calendar.date_from_iso_days(day + 1)},
+      {Duration.new!(week: 1), calendar.date_from_iso_days(day + @days_in_week)},
+      {Duration.new!(month: 1), :valid},
+      {Duration.new!(year: 1), :valid}
     ]
 
     date_shifts =

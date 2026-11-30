@@ -2,10 +2,6 @@
 
 Calendrical's open work. Design documents live in `plans/`.
 
-## Open
-
-* [ ] **Build structs without struct literals** — rule 15: Localize's `Localize.Credo.StructLiteral` finds 61 literals here (23 in `lib`, 38 in `test`; `Date`, `Geo.PointZ`, `Duration` and exceptions, none a `LanguageTag`). Replace them with `struct!/2` or the constructor, measuring `date_from_iso_days/1` before and after, and adopt the check in `.credo/checks/`. Sites in [plans/localize-1.12-language-tags.md](plans/localize-1.12-language-tags.md).
-
 ## Blocked
 
 * [ ] **Release 2.6.0 on Localize 1.12** — committed (`c9a53e5`, `60913c7`): every calendar a caller supplies is a calendar module (rule 10), held by `Calendrical.Credo.CldrCalendarType` and `test/calendar_argument_conformance_test.exs`. Tested against Localize 1.12.0 as committed; run `mix deps.update localize` once it is on hex. Blocked on localize ~> 1.12.
@@ -15,6 +11,8 @@ Calendrical's open work. Design documents live in `plans/`.
 * [ ] **Decide the astronomical Umm al-Qura rule after 1450 AH** — reviewed: it is KACST's rule to 1450 AH (335 of 336 months), and from 1451 AH KACST's projected table and ICU's follow a stricter one, moonset at least 19.5 minutes after sunset or a moon at least 18 hours old (598 of 600 and 287 of 287 months). It is not a crescent-visibility criterion (Yallop and Odeh fail), and ICU carries KACST's table without a rule; deferred (user, 2026-10-06) until the criterion behind KACST's projected months is found. Analysis in [plans/umm-al-qura-astronomical.md](plans/umm-al-qura-astronomical.md).
 
 ## Done
+
+* [x] **Build structs without struct literals** — rule 15: the 61 sites use `struct!/2`, a sigil or the constructor, held by `Calendrical.Credo.StructLiteral` in `lib/` and `test/`. 2026-12-01.
 
 * [x] **Own the `:persistent_term` caches** — rule 12: the era data is kept by `Calendrical.Supervisor` when it starts; `calendar_module?/1` and sampled month lengths live in its cache table; all named in `guides/supervision.md`. 2026-12-01.
 

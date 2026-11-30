@@ -41,7 +41,7 @@ defmodule Calendrical.Persian do
   # Gregorian years -48,000 to 52,000. A year outside them has no days.
   @supported_years -48_621..51_378
 
-  @tehran %Geo.PointZ{coordinates: {51.3890, 35.6892, 1100}}
+  @tehran struct!(Geo.PointZ, coordinates: {51.3890, 35.6892, 1100})
 
   @doc """
   Returns whether the given Persian year is a leap year.

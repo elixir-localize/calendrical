@@ -374,7 +374,7 @@ defmodule Calendrical.Era do
   # is no date's.
   defp missing_or_invalid(calendar, function, fields) do
     if Enum.any?(fields, fn {_field, value} -> is_nil(value) end),
-      do: {:error, %Calendrical.MissingFieldsError{function: function, fields: fields}},
+      do: {:error, Calendrical.MissingFieldsError.exception(function: function, fields: fields)},
       else: invalid_date(calendar, fields)
   end
 

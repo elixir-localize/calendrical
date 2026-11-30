@@ -18,7 +18,7 @@ defmodule Calendrical.YearCacheTest do
   end
 
   test "an {:ok, value} is kept and an error is not", %{key: key} do
-    error = {:error, %Calendrical.UnsupportedDateRangeError{value: 1, range: 1..2}}
+    error = {:error, Calendrical.UnsupportedDateRangeError.exception(value: 1, range: 1..2)}
     assert YearCache.fetch_ok(key, fn -> error end) == error
     assert YearCache.fetch_ok(key, fn -> {:ok, 7} end) == {:ok, 7}
     assert YearCache.fetch_ok(key, fn -> {:ok, 8} end) == {:ok, 7}

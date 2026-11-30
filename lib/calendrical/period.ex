@@ -334,14 +334,14 @@ defmodule Calendrical.Period do
   # since each may be a sighting of the moon.
   defp first_day(calendar, year, month, fields) when is_integer(month) do
     if calendar.valid_date?(year, month, 1),
-      do: {:ok, %Date{year: year, month: month, day: 1, calendar: calendar}},
+      do: {:ok, struct!(Date, year: year, month: month, day: 1, calendar: calendar)},
       else: invalid_date(calendar, fields)
   end
 
   defp last_day(calendar, year, month, fields) when is_integer(month) do
     case calendar.days_in_month(year, month) do
       days when is_integer(days) and days > 0 ->
-        {:ok, %Date{year: year, month: month, day: days, calendar: calendar}}
+        {:ok, struct!(Date, year: year, month: month, day: days, calendar: calendar)}
 
       _no_such_month ->
         invalid_date(calendar, fields)
@@ -381,7 +381,7 @@ defmodule Calendrical.Period do
   # is no date's.
   defp missing_or_invalid(calendar, function, fields) do
     if Enum.any?(fields, fn {_field, value} -> is_nil(value) end),
-      do: {:error, %Calendrical.MissingFieldsError{function: function, fields: fields}},
+      do: {:error, Calendrical.MissingFieldsError.exception(function: function, fields: fields)},
       else: invalid_date(calendar, fields)
   end
 

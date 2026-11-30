@@ -155,7 +155,7 @@ defmodule Calendrical.Calendar.Lunisolar do
         # The engine is not told the calendar, so its error names this one.
         case Lunisolar.ordinal_date(year, lunar_month, day, epoch(), @location) do
           {:ok, {year, month, day}} ->
-            {:ok, %Date{year: year, month: month, day: day, calendar: __MODULE__}}
+            {:ok, struct!(Date, year: year, month: month, day: day, calendar: __MODULE__)}
 
           {:error, exception} ->
             {:error, %{exception | calendar: __MODULE__}}

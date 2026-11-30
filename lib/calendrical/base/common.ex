@@ -62,7 +62,7 @@ defmodule Calendrical.Base.Common do
       if composite?(calendar), do: calendar.calendar_for_iso_days(iso_days), else: calendar
 
     {year, month, day} = writing.date_from_iso_days(iso_days)
-    %Date{year: year, month: month, day: day, calendar: calendar}
+    struct!(Date, year: year, month: month, day: day, calendar: calendar)
   end
 
   # The date of a day of a year. The days of a year are counted from its

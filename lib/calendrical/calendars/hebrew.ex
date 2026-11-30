@@ -115,7 +115,7 @@ defmodule Calendrical.Hebrew do
   # Jerusalem (Old City) — the default observation location for the Hebrew day
   # boundary. The offset used for each location is its mean solar time
   # (longitude), which is all the day-boundary reckoning needs.
-  @jerusalem %Geo.PointZ{coordinates: {35.2354, 31.7784, 754.0}}
+  @jerusalem struct!(Geo.PointZ, coordinates: {35.2354, 31.7784, 754.0})
 
   @doc """
   Returns the Hebrew date in effect at a given instant, under a chosen day-start

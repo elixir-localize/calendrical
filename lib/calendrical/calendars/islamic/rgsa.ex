@@ -65,7 +65,7 @@ defmodule Calendrical.Islamic.Rgsa do
   @type day :: 1..30
 
   # Mecca, Saudi Arabia — al-Masjid al-Ḥarām (the Great Mosque).
-  @mecca %Geo.PointZ{coordinates: {39.8262, 21.4225, 277.0}}
+  @mecca struct!(Geo.PointZ, coordinates: {39.8262, 21.4225, 277.0})
 
   @mean_synodic_month 29.530588853
 

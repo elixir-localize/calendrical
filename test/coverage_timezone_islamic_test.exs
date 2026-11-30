@@ -203,8 +203,8 @@ defmodule Calendrical.Coverage.TimeZoneIslamicTest do
 
   # ── Islamic.Visibility ───────────────────────────────────────────
 
-  @cairo %Geo.PointZ{coordinates: {31.3, 30.1, 200.0}}
-  @mecca %Geo.PointZ{coordinates: {39.8262, 21.4225, 277.0}}
+  @cairo struct!(Geo.PointZ, coordinates: {31.3, 30.1, 200.0})
+  @mecca struct!(Geo.PointZ, coordinates: {39.8262, 21.4225, 277.0})
 
   # Ramadan 1446 AH began on 2025-03-01 in Egypt and Saudi Arabia: the new
   # moon fell at 00:45 UTC on 2025-02-28 and the crescent could be seen that

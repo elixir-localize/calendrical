@@ -35,14 +35,14 @@ defmodule Calendrical.ExceptionMessageTest do
     {Calendrical.NoDuskError,
      [
        day_start: :sunset,
-       location: %Geo.Point{coordinates: {18.9553, 69.6492}},
+       location: struct!(Geo.Point, coordinates: {18.9553, 69.6492}),
        date: ~D[2024-06-21]
      ], "date", "The sun does not set at {$location} on {$date}",
      "The sun does not set at {18.9553, 69.6492} on ~D[2024-06-21]"},
     {Calendrical.NoDuskError,
      [
        day_start: :nightfall,
-       location: %Geo.Point{coordinates: {18.9553, 69.6492}},
+       location: struct!(Geo.Point, coordinates: {18.9553, 69.6492}),
        date: ~D[2024-06-21]
      ], "date", "Nightfall does not occur at {$location} on {$date}",
      "Nightfall does not occur at {18.9553, 69.6492} on ~D[2024-06-21]"},

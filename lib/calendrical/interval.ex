@@ -582,7 +582,7 @@ defmodule Calendrical.Interval do
 
   defp day_of_the_year(iso_days, day, last, calendar, _year) when day >= 1 and iso_days <= last do
     {year, month, day} = calendar.date_from_iso_days(iso_days)
-    day(%Date{year: year, month: month, day: day, calendar: calendar})
+    day(struct!(Date, year: year, month: month, day: day, calendar: calendar))
   end
 
   defp day_of_the_year(_iso_days, day, _last, calendar, year),

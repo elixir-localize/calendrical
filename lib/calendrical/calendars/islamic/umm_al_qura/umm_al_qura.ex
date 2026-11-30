@@ -119,7 +119,7 @@ defmodule Calendrical.Islamic.UmmAlQura do
 
   # Great Mosque of Mecca (al-Masjid al-Ḥarām) — the reference location for
   # the Umm al-Qura calendar, matching Calendrical.Islamic.UmmAlQura.Astronomical.
-  @mecca_location %Geo.PointZ{coordinates: {39.8262, 21.4225, 277.0}}
+  @mecca_location struct!(Geo.PointZ, coordinates: {39.8262, 21.4225, 277.0})
 
   # Saudi Arabia observes UTC+3 all year (no daylight saving).
   @mecca_utc_offset_seconds 3 * 60 * 60

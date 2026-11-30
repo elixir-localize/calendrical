@@ -177,7 +177,7 @@ defmodule Calendrical.ApiTest do
     test "accepts Inspect.Opts as used by IEx.configure" do
       julian = Date.convert!(@sunday, Calendrical.Julian)
 
-      assert Calendrical.inspect(julian, %Inspect.Opts{}) ==
+      assert Calendrical.inspect(julian, Inspect.Opts.new([])) ==
                "~D[2026-06-22 Calendrical.Julian]"
     end
 

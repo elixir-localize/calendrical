@@ -439,7 +439,7 @@ defmodule Calendrical.HebrewTest do
     end
 
     test "accepts a custom :location (the observer's, not Jerusalem)" do
-      new_york = %Geo.Point{coordinates: {-74.0060, 40.7128}}
+      new_york = struct!(Geo.Point, coordinates: {-74.0060, 40.7128})
 
       assert Hebrew.date_at(~U[2025-03-01 12:00:00Z], location: new_york, day_start: :sunset) ==
                {:ok, ~D[5785-06-01 Calendrical.Hebrew]}
@@ -462,7 +462,7 @@ defmodule Calendrical.HebrewTest do
 
     # Tromsø, above the Arctic Circle: the sun does not set in late June.
     test "a day with no dusk is a NoDuskError" do
-      tromso = %Geo.Point{coordinates: {18.9553, 69.6492}}
+      tromso = struct!(Geo.Point, coordinates: {18.9553, 69.6492})
 
       for day_start <- [:sunset, :nightfall] do
         assert {:error, %Calendrical.NoDuskError{day_start: ^day_start, date: ~D[2024-06-21]}} =
@@ -480,7 +480,7 @@ defmodule Calendrical.HebrewTest do
     # day starts at that evening's sunset, about 20:08 in Los Angeles on 20
     # June 2024, not the evening before's.
     test "a sunset day starts at the local evening's sunset west of Greenwich" do
-      los_angeles = %Geo.PointZ{coordinates: {-118.2437, 34.0522, 0.0}}
+      los_angeles = struct!(Geo.PointZ, coordinates: {-118.2437, 34.0522, 0.0})
 
       for {instant, day} <- [
             {~U[2024-06-20 23:00:00Z], 14},

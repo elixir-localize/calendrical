@@ -99,9 +99,9 @@ defmodule Calendrical.Islamic.UmmAlQura.Astronomical do
   @mecca_latitude 21.4225
   @mecca_elevation 277.0
 
-  @mecca_location %Geo.PointZ{
-    coordinates: {@mecca_longitude, @mecca_latitude, @mecca_elevation}
-  }
+  @mecca_location struct!(Geo.PointZ,
+                    coordinates: {@mecca_longitude, @mecca_latitude, @mecca_elevation}
+                  )
 
   # Hijri epoch seed for the mean-synodic-month approximation chain.
   #

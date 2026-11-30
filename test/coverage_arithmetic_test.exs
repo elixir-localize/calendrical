@@ -678,8 +678,8 @@ defmodule CoverageArithmeticTest do
 
   describe "Interval date forms with a date the calendar lacks" do
     test "month/1 and day/1 return errors rather than raising" do
-      invalid = %Date{year: 2024, month: 13, day: 1, calendar: Calendrical.Gregorian}
-      dayless = %Date{year: 2024, month: 2, day: nil, calendar: Calendrical.Gregorian}
+      invalid = struct!(Date, year: 2024, month: 13, day: 1, calendar: Calendrical.Gregorian)
+      dayless = struct!(Date, year: 2024, month: 2, day: nil, calendar: Calendrical.Gregorian)
 
       for constructor <- [:month, :day] do
         assert {:error, %Calendrical.InvalidDateError{}} = apply(Interval, constructor, [invalid])
@@ -706,7 +706,7 @@ defmodule CoverageArithmeticTest do
     end
 
     test "Interval.year/1 rejects a whole date the calendar lacks" do
-      invalid = %Date{year: 2024, month: 2, day: 30, calendar: Calendrical.Gregorian}
+      invalid = struct!(Date, year: 2024, month: 2, day: 30, calendar: Calendrical.Gregorian)
       yearless = %{year: nil, month: 1, day: 1, calendar: Calendrical.Gregorian}
       year_only = %{year: 2024, month: nil, day: nil, calendar: Calendrical.Gregorian}
 

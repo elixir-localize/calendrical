@@ -75,7 +75,7 @@ defmodule Calendrical.Islamic.Observational do
   @type day :: 1..30
 
   # Cairo, Egypt — the "islamic-location" constant from Reingold.
-  @cairo %Geo.PointZ{coordinates: {31.3, 30.1, 200.0}}
+  @cairo struct!(Geo.PointZ, coordinates: {31.3, 30.1, 200.0})
 
   @mean_synodic_month 29.530588853
 
