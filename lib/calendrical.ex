@@ -4927,7 +4927,10 @@ defmodule Calendrical do
   A calendar is a module that implements Elixir's `Calendar` behaviour
   and the `Calendrical` behaviour (see `calendar_module?/1`). If the
   calendar is `Calendar.ISO`, which implements `Calendar` alone, then
-  the validated calendar is returned as `Calendrical.Gregorian`.
+  the validated calendar is returned as `Calendrical.Gregorian`: the
+  operational calendar module, whose callbacks answer for a date in
+  `Calendar.ISO`. A caller that must keep the module it was given
+  validates with this function and goes on with its own module.
 
   ### Arguments
 
