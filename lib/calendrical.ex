@@ -4985,7 +4985,7 @@ defmodule Calendrical do
   Calendrical.
 
   The returned types are the names recognised by
-  `Localize.validate_calendar/1` and are the valid
+  `Localize.validate_cldr_calendar_type/1` and are the valid
   inputs to `calendar_from_cldr_calendar_type/1`.
 
   ### Returns
@@ -5149,7 +5149,7 @@ defmodule Calendrical do
         {:ok, calendar_module}
 
       :error ->
-        with {:ok, calendar_type} <- Localize.validate_calendar(calendar_type) do
+        with {:ok, calendar_type} <- Localize.validate_cldr_calendar_type(calendar_type) do
           cldr_calendar_module(calendar_type)
         end
     end

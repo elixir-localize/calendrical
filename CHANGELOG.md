@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-* Requires `localize ~> 1.12`, whose `Localize.Calendar` takes a calendar module; a composite's date is named from the member calendar in effect on it.
+* Requires `localize ~> 1.12`, whose `Localize.Calendar` takes a calendar module, and resolves a `-u-ca-` name with `Localize.validate_cldr_calendar_type/1`; a composite's date is named from the member calendar in effect on it.
 
 * An error from Localize while naming a date part or a caption is returned as `{:error, exception}`, where it was written as `nil` or as a number.
 
