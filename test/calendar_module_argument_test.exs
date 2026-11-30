@@ -25,6 +25,15 @@ defmodule Calendrical.CalendarModuleArgumentTest do
       end
     end
 
+    test "by traditional_months/1, for a map whose calendar is a CLDR type" do
+      # A map with no calendar, or `calendar: nil`, is in the default
+      # calendar, as every function of a date map reads it.
+      for calendar <- @not_calendars, not is_nil(calendar) do
+        assert {:error, %Calendrical.InvalidCalendarModuleError{}} =
+                 Calendrical.traditional_months(%{year: 2024, calendar: calendar})
+      end
+    end
+
     test "by month_names/2" do
       for calendar <- @not_calendars do
         assert {:error, %Calendrical.InvalidCalendarModuleError{}} =

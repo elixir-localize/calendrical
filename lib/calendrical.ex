@@ -2246,7 +2246,10 @@ defmodule Calendrical do
 
   ### Returns
 
-  * A list of `t:traditional_month/0` in time order.
+  * A list of `t:traditional_month/0` in time order, or
+
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a map
+    whose `:calendar` is not a calendar module.
 
   ### Examples
 
@@ -2257,7 +2260,7 @@ defmodule Calendrical do
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
   """
-  @spec traditional_months(date()) :: [traditional_month()]
+  @spec traditional_months(date()) :: [traditional_month()] | {:error, Exception.t()}
   def traditional_months(%{} = date) do
     {year, _month, _day, calendar} = extract_date(date)
     traditional_months(year, calendar)
