@@ -19,9 +19,11 @@ defmodule Calendrical.Formatter.HTML.Week do
   @impl true
   def format_month(formatted_weeks, year, month, options) do
     %Options{caption: caption, id: id, class: class} = options
-    caption = caption || Basic.caption(year, month, options)
-    day_names = [Basic.day_html(" ", nil) | Basic.day_names(options)]
-    Basic.month_html(caption, id, class, day_names, formatted_weeks)
+
+    with caption when is_binary(caption) <- caption || Basic.caption(year, month, options) do
+      day_names = [Basic.day_html(" ", nil) | Basic.day_names(options)]
+      Basic.month_html(caption, id, class, day_names, formatted_weeks)
+    end
   end
 
   @impl true

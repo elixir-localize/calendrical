@@ -14,5 +14,5 @@ defmodule Calendrical.Gettext do
 
   use Gettext.Backend,
     otp_app: :calendrical,
-    interpolation: Localize.Gettext.Interpolation
+    interpolation: Calendrical.Gettext.Interpolation
 end

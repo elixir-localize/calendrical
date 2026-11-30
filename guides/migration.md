@@ -366,16 +366,18 @@ Calendrical.localize(%{hour: 14}, :day_period)
 The locale data functions that were on the backend (`MyApp.Cldr.Calendar.eras/2`, `.months/2`, etc.) are now on the `Calendrical` module:
 
 ```elixir
-Calendrical.eras(:en, :gregorian)
-Calendrical.months(:en, :gregorian)
-Calendrical.days(:fr, :gregorian)
-Calendrical.quarters(:en, :gregorian)
-Calendrical.day_periods(:en, :gregorian)
-Calendrical.cyclic_years(:en, :chinese)
-Calendrical.month_patterns(:en, :chinese)
+iex> {:ok, eras} = Calendrical.eras(:en, Calendrical.Gregorian)
+iex> eras.wide[1]
+"Anno Domini"
+iex> {:ok, months} = Calendrical.months(:en, Calendrical.Hebrew)
+iex> months.format.wide[1]
+"Tishri"
+iex> {:ok, cyclic_years} = Calendrical.cyclic_years(:en, Calendrical.Chinese)
+iex> cyclic_years.years.format.abbreviated[1]
+"jia-zi"
 ```
 
-These return `{:ok, data}` tuples.
+`Calendrical.days/2`, `Calendrical.quarters/2`, `Calendrical.day_periods/2` and `Calendrical.month_patterns/2` work the same way. Each takes a calendar module and returns `{:ok, data}`; the CLDR calendar type the data is read from is the calendar's own. A CLDR calendar type such as `:gregorian`, which the backend functions took, is not a calendar and returns `{:error, %Calendrical.InvalidCalendarModuleError{}}`.
 
 ### Calendar creation
 

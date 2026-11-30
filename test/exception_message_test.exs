@@ -297,8 +297,10 @@ defmodule Calendrical.ExceptionMessageTest do
   end
 
   describe "the Gettext backend" do
-    test "interpolates with Localize's MessageFormat 2" do
-      assert Calendrical.Gettext.__gettext__(:interpolation) == Localize.Gettext.Interpolation
+    test "interpolates with Localize's MessageFormat 2, without bidi isolates" do
+      interpolation = Calendrical.Gettext.__gettext__(:interpolation)
+      assert interpolation == Calendrical.Gettext.Interpolation
+      assert interpolation.message_format() == "icu-format"
 
       assert Gettext.dpgettext(
                Calendrical.Gettext,

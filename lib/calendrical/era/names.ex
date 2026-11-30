@@ -11,8 +11,6 @@ defmodule Calendrical.Era.Names do
   # a calendar's `era_names/1` and takes CLDR's names where it answers
   # `:cldr`.
 
-  alias Localize.LanguageTag
-
   @domain "eras"
   @context "era"
   @styles [:wide, :abbreviated, :narrow]
@@ -31,9 +29,8 @@ defmodule Calendrical.Era.Names do
   end
 
   defp translated(names, locale) do
-    with {:ok, language_tag} <- Localize.validate_locale(locale) do
-      catalog_locales = catalog_locales(language_tag)
-
+    with {:ok, language_tag} <- Localize.validate_locale(locale),
+         {:ok, catalog_locales} <- catalog_locales(language_tag) do
       {:ok,
        for style <- @styles, into: %{} do
          {style, Map.new(names, &era_name(&1, style, catalog_locales))}
@@ -54,14 +51,15 @@ defmodule Calendrical.Era.Names do
     end
   end
 
-  # The locale's language with its territory, then its language alone, as
-  # Gettext writes them (`bn_BD`, `bn`).
-  defp catalog_locales(%LanguageTag{language: language, territory: nil}) do
-    [Atom.to_string(language)]
-  end
-
-  defp catalog_locales(%LanguageTag{language: language, territory: territory}) do
-    language = Atom.to_string(language)
-    [language <> "_" <> Atom.to_string(territory), language]
+  # The catalogue that serves the locale, matched as a language tag against
+  # the backend's catalogues by `Localize.Locale.gettext_locale_id/2`, or
+  # none when no catalogue is near enough to it; any other error is
+  # returned.
+  defp catalog_locales(language_tag) do
+    case Localize.Locale.gettext_locale_id(language_tag, Calendrical.Gettext) do
+      {:ok, catalog_locale} -> {:ok, [catalog_locale]}
+      {:error, %Localize.UnknownLocaleError{}} -> {:ok, []}
+      {:error, _reason} = error -> error
+    end
   end
 end

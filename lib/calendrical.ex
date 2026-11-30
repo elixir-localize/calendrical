@@ -885,6 +885,10 @@ defmodule Calendrical do
   * `{:error, %Calendrical.IncompatibleCalendarError{}}` where the two
     calendars begin their days at different times.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.convert(~D[2024-06-01], Calendrical.Hebrew)
@@ -898,11 +902,14 @@ defmodule Calendrical do
           {:ok, Date.t() | Date.Range.t()} | {:error, Exception.t()}
 
   def convert(%Date{} = date, calendar) do
-    convert_date(date, calendar)
+    with {:ok, _calendar} <- validate_calendar(calendar) do
+      convert_date(date, calendar)
+    end
   end
 
   def convert(%Date.Range{first: first, last: last, step: step}, calendar) do
-    with {:ok, new_first} <- convert_date(first, calendar),
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, new_first} <- convert_date(first, calendar),
          {:ok, new_last} <- convert_date(last, calendar) do
       {:ok, Date.range(new_first, new_last, step)}
     end
@@ -1294,8 +1301,9 @@ defmodule Calendrical do
   * `:locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `:calendar` is the name of any known calendar. The default
-    is `Calendrical.Gregorian`.
+  * `:calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`. A CLDR calendar type such as `:gregorian`
+    is not a calendar module and raises.
 
   ### Returns
 
@@ -1303,7 +1311,8 @@ defmodule Calendrical do
     `:am_pm_names`, `:month_names`, `:abbreviated_month_names`,
     `:day_of_week_names` and `:abbreviated_day_of_week_names`.
 
-  Raises an exception if the locale or calendar is not known.
+  Raises an exception if the locale is not known or the calendar is
+  not a calendar module.
 
   ### Examples
 
@@ -1318,43 +1327,32 @@ defmodule Calendrical do
   """
   @spec strftime_options!(Keyword.t()) :: Keyword.t()
   def strftime_options!(options \\ []) do
+    case strftime_name_options(options) do
+      {:ok, name_options} -> name_options
+      {:error, exception} -> raise exception
+    end
+  end
+
+  defp strftime_name_options(options) do
     locale = Keyword.get(options, :locale, Localize.get_locale())
     calendar = Keyword.get(options, :calendar, @default_calendar)
 
-    calendar_type =
-      if Code.ensure_loaded?(calendar) && function_exported?(calendar, :cldr_calendar_type, 0),
-        do: calendar.cldr_calendar_type(),
-        else: :gregorian
-
-    case Localize.validate_locale(locale) do
-      {:error, %{__exception__: true} = exception} ->
-        raise exception
-
-      {:ok, locale} ->
-        [
-          am_pm_names: fn period ->
-            day_periods = unwrap!(Localize.Calendar.day_periods(locale, calendar_type))
-
-            get_in(day_periods, [:format, :abbreviated, period, :default]) ||
-              get_in(day_periods, [:format, :abbreviated, period])
-          end,
-          month_names: fn month ->
-            months = unwrap!(Localize.Calendar.months(locale, calendar_type))
-            get_in(months, [:format, :wide, month])
-          end,
-          abbreviated_month_names: fn month ->
-            months = unwrap!(Localize.Calendar.months(locale, calendar_type))
-            get_in(months, [:format, :abbreviated, month])
-          end,
-          day_of_week_names: fn day ->
-            days = unwrap!(Localize.Calendar.days(locale, calendar_type))
-            get_in(days, [:format, :wide, day])
-          end,
-          abbreviated_day_of_week_names: fn day ->
-            days = unwrap!(Localize.Calendar.days(locale, calendar_type))
-            get_in(days, [:format, :abbreviated, day])
-          end
-        ]
+    with {:ok, calendar} <- validate_calendar(calendar),
+         {:ok, locale} <- Localize.validate_locale(locale),
+         {:ok, day_periods} <- Localize.Calendar.day_periods(locale, calendar),
+         {:ok, months} <- Localize.Calendar.months(locale, calendar),
+         {:ok, days} <- Localize.Calendar.days(locale, calendar) do
+      {:ok,
+       [
+         am_pm_names: fn period ->
+           get_in(day_periods, [:format, :abbreviated, period, :default]) ||
+             get_in(day_periods, [:format, :abbreviated, period])
+         end,
+         month_names: fn month -> get_in(months, [:format, :wide, month]) end,
+         abbreviated_month_names: fn month -> get_in(months, [:format, :abbreviated, month]) end,
+         day_of_week_names: fn day -> get_in(days, [:format, :wide, day]) end,
+         abbreviated_day_of_week_names: fn day -> get_in(days, [:format, :abbreviated, day]) end
+       ]}
     end
   end
 
@@ -1496,6 +1494,10 @@ defmodule Calendrical do
   * `{:error, %Calendrical.InvalidDateError{}}` for a date the calendar
     does not have.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.first_day_of_year(2019, Calendrical.Gregorian)
@@ -1512,7 +1514,8 @@ defmodule Calendrical do
           Date.t() | {:error, Exception.t()}
 
   def first_day_of_year(year, calendar) do
-    with {:ok, first, _last} <- year_days(year, calendar) do
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, first, _last} <- year_days(year, calendar) do
       date_at(first, calendar)
     end
   end
@@ -1587,6 +1590,10 @@ defmodule Calendrical do
   * `{:error, %Calendrical.InvalidDateError{}}` for a date the calendar
     does not have.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.last_day_of_year(2019, Calendrical.Gregorian)
@@ -1603,7 +1610,8 @@ defmodule Calendrical do
           Date.t() | {:error, Exception.t()}
 
   def last_day_of_year(year, calendar) do
-    with {:ok, _first, last} <- year_days(year, calendar) do
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, _first, last} <- year_days(year, calendar) do
       date_at(last, calendar)
     end
   end
@@ -1701,6 +1709,10 @@ defmodule Calendrical do
 
   * `{:error, %Calendrical.InvalidDateError{}}`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.first_gregorian_day_of_year(2019, Calendrical.Gregorian)
@@ -1716,7 +1728,8 @@ defmodule Calendrical do
   @spec first_gregorian_day_of_year(year(), calendar()) ::
           Date.t() | {:error, Exception.t()}
   def first_gregorian_day_of_year(year, calendar) do
-    with {:ok, first, _last} <- year_days(year, calendar) do
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, first, _last} <- year_days(year, calendar) do
       date_at(first, Calendrical.Gregorian)
     end
   end
@@ -1782,6 +1795,10 @@ defmodule Calendrical do
 
   * `{:error, %Calendrical.InvalidDateError{}}`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.last_gregorian_day_of_year(2019, Calendrical.Gregorian)
@@ -1797,7 +1814,8 @@ defmodule Calendrical do
   @spec last_gregorian_day_of_year(year(), calendar()) ::
           Date.t() | {:error, Exception.t()}
   def last_gregorian_day_of_year(year, calendar) do
-    with {:ok, _first, last} <- year_days(year, calendar) do
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, _first, last} <- year_days(year, calendar) do
       date_at(last, Calendrical.Gregorian)
     end
   end
@@ -2255,6 +2273,10 @@ defmodule Calendrical do
 
   * A list of `t:traditional_month/0` in time order.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       # The Hebrew year 5784 is a leap year: Adar I follows the
@@ -2269,13 +2291,16 @@ defmodule Calendrical do
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
   """
-  @spec traditional_months(Calendar.year(), calendar()) :: [traditional_month()]
+  @spec traditional_months(Calendar.year(), calendar()) ::
+          [traditional_month()] | {:error, Exception.t()}
   def traditional_months(year, Calendar.ISO) do
     traditional_months(year, Calendrical.Gregorian)
   end
 
   def traditional_months(year, calendar) do
-    calendar.traditional_months(year)
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      calendar.traditional_months(year)
+    end
   end
 
   @doc """
@@ -2304,6 +2329,10 @@ defmodule Calendrical do
   * A list of one or two `t:Date.Range.t/0` in time order, or `[]`
     when no month of the year carries the name.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.named_month(2026, 5)
@@ -2319,7 +2348,8 @@ defmodule Calendrical do
       []
 
   """
-  @spec named_month(Calendar.year(), Calendar.month(), calendar()) :: [Date.Range.t()]
+  @spec named_month(Calendar.year(), Calendar.month(), calendar()) ::
+          [Date.Range.t()] | {:error, Exception.t()}
   def named_month(year, named_month, calendar \\ Calendrical.Gregorian)
 
   def named_month(year, named_month, Calendar.ISO) do
@@ -2327,7 +2357,9 @@ defmodule Calendrical do
   end
 
   def named_month(year, named_month, calendar) do
-    calendar.named_month(year, named_month)
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      calendar.named_month(year, named_month)
+    end
   end
 
   @doc """
@@ -2568,6 +2600,10 @@ defmodule Calendrical do
     calendar and Gregorian years drift, so a Gregorian year can hold zero,
     one or two occurrences of it.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.dates_in_gregorian_year(Calendrical.Islamic.Civil, 2025, 1, 1)
@@ -2579,9 +2615,19 @@ defmodule Calendrical do
 
   """
   @spec dates_in_gregorian_year(module(), Calendar.year(), Calendar.month(), Calendar.day()) ::
-          [Date.t()]
+          [Date.t()] | {:error, Exception.t()}
+  def dates_in_gregorian_year(calendar, gregorian_year, month, day)
+
+  # `Calendar.ISO` has no `dates_in_gregorian_year/3` callback: its dates
+  # are found as every calendar's are, and are its own.
+  def dates_in_gregorian_year(Calendar.ISO, gregorian_year, month, day) do
+    generic_dates_in_gregorian_year(Calendar.ISO, gregorian_year, month, day)
+  end
+
   def dates_in_gregorian_year(calendar, gregorian_year, month, day) do
-    calendar.dates_in_gregorian_year(gregorian_year, month, day)
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      calendar.dates_in_gregorian_year(gregorian_year, month, day)
+    end
   end
 
   @doc false
@@ -2627,6 +2673,10 @@ defmodule Calendrical do
 
   * `{:error, %Calendrical.MissingFieldsError{}}` when `year` is `nil`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.weeks_in_year(2023, Calendar.ISO)
@@ -2647,7 +2697,9 @@ defmodule Calendrical do
   end
 
   def weeks_in_year(year, calendar) do
-    calendar.weeks_in_year(year)
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      calendar.weeks_in_year(year)
+    end
   end
 
   @doc """
@@ -3567,6 +3619,10 @@ defmodule Calendrical do
     time period indicator with the variant data. In the `:en` locale,
     this will produce `am` and `pm` rather than the default `AM` and `PM`.
 
+  * `:calendar` is the calendar module whose day period names the
+    `:day_periods` part reads. The default is `Calendrical.Gregorian`.
+    Every other part is named from the date's own calendar.
+
   ### Returns
 
   * A string representing the localized date part, or
@@ -3577,8 +3633,10 @@ defmodule Calendrical do
 
   * `{:error, exception}` for a `part`, `:type` or `:style` that is not
     known, a `Calendrical.InvalidPartError`, `Calendrical.InvalidTypeError`
-    or `Calendrical.InvalidStyleError`, or for a date its calendar does
-    not have, a `Calendrical.InvalidDateError`.
+    or `Calendrical.InvalidStyleError`, for a date its calendar does
+    not have, a `Calendrical.InvalidDateError`, for a `:calendar` option
+    that is not a calendar module, a `Calendrical.InvalidCalendarModuleError`,
+    or the error Localize returns where it cannot name the part.
 
   ### Examples
 
@@ -3647,61 +3705,53 @@ defmodule Calendrical do
 
   def localize(datetime, :era, _type, style, locale, options) do
     calendar = Map.get(datetime, :calendar, @default_calendar)
-    calendar_type = calendar.era_calendar_type()
     variant? = options[:era] == :variant
 
-    with {_day_of_era, era} when is_integer(era) <- day_of_era(datetime) do
+    with {_day_of_era, era} when is_integer(era) <- day_of_era(datetime),
+         {:ok, eras} <- Localize.Calendar.eras(locale, calendar) do
       era_key = if variant?, do: -era - 1, else: era
-      eras = unwrap!(Localize.Calendar.eras(locale, calendar_type))
-
       get_in(eras, [style, era_key])
     end
   end
 
   def localize(datetime, :cyclic_year, type, style, locale, _options) do
-    calendar_type = date_calendar_type(datetime)
+    names_calendar = names_calendar(datetime)
 
     case cyclic_year(datetime) do
       {:error, reason} ->
         {:error, reason}
 
       cyclic_year ->
-        cyclic_year_name(cyclic_year, locale, calendar_type, type, style)
+        cyclic_year_name(cyclic_year, locale, names_calendar, type, style)
     end
   end
 
   @doc false
   def localize(datetime, :quarter, type, style, locale, _options) do
-    calendar_type = date_calendar_type(datetime)
+    names_calendar = names_calendar(datetime)
 
     case quarter_of_year(datetime) do
       {:error, reason} ->
         {:error, reason}
 
       quarter ->
-        quarters = unwrap!(Localize.Calendar.quarters(locale, calendar_type))
-        get_in(quarters, [type, style, quarter])
+        with {:ok, quarters} <- Localize.Calendar.quarters(locale, names_calendar) do
+          get_in(quarters, [type, style, quarter])
+        end
     end
   end
 
   @doc false
   def localize(datetime, :month, :numeric, _style, locale, _options) do
-    calendar_type = date_calendar_type(datetime)
+    names_calendar = names_calendar(datetime)
 
     case cldr_month(datetime) do
       month when is_number(month) ->
         month
 
       {month, :leap} when is_number(month) ->
-        month_patterns = unwrap!(Localize.Calendar.month_patterns(locale, calendar_type))
-
-        if month_patterns do
-          leap_pattern = get_in(month_patterns, [:numeric, :all, :leap])
-
-          Localize.Substitution.substitute([to_string(month)], leap_pattern)
-          |> :erlang.iolist_to_binary()
-        else
-          to_string(month)
+        with {:ok, month_patterns} <- leap_month_patterns(locale, names_calendar) do
+          numeric_leap_month(month_patterns, month)
         end
 
       error ->
@@ -3717,18 +3767,18 @@ defmodule Calendrical do
       |> Map.put_new(:year, Date.utc_today().year)
       |> Map.put_new(:calendar, calendar)
 
-    calendar_type = date_calendar_type(datetime)
+    names_calendar = names_calendar(datetime)
 
     case cldr_month(datetime) do
       month when is_number(month) ->
-        cardinal_month = month
-
-        months_data = unwrap!(Localize.Calendar.months(locale, calendar_type))
-        get_in(months_data, [type, style, cardinal_month])
+        with {:ok, months_data} <- Localize.Calendar.months(locale, names_calendar) do
+          get_in(months_data, [type, style, month])
+        end
 
       {month, :leap} when is_number(month) ->
-        months_data = unwrap!(Localize.Calendar.months(locale, calendar_type))
-        leap_month_name(months_data, locale, calendar_type, type, style, month)
+        with {:ok, months_data} <- Localize.Calendar.months(locale, names_calendar) do
+          leap_month_name(months_data, locale, names_calendar, type, style, month)
+        end
 
       error ->
         error
@@ -3738,12 +3788,9 @@ defmodule Calendrical do
   @doc false
   def localize(datetime, :day_of_week, type, style, locale, _options)
       when is_full_date(datetime) do
-    with :ok <- date_check(datetime) do
-      calendar_type = date_calendar_type(datetime)
-
-      day = iso_day_of_week(datetime)
-      days_data = unwrap!(Localize.Calendar.days(locale, calendar_type))
-      get_in(days_data, [type, style, day])
+    with :ok <- date_check(datetime),
+         {:ok, days_data} <- Localize.Calendar.days(locale, names_calendar(datetime)) do
+      get_in(days_data, [type, style, iso_day_of_week(datetime)])
     end
   end
 
@@ -3760,68 +3807,101 @@ defmodule Calendrical do
 
   @doc false
   def localize(%{hour: hour} = time, :day_period, type, style, locale, options) do
-    calendar_type = date_calendar_type(time)
-
     am_pm = am_pm(hour)
     preference = options[:day_period]
     default_or_variant = if preference == :variant, do: :variant, else: :default
-    day_periods = unwrap!(Localize.Calendar.day_periods(locale, calendar_type))
-    am_pm = get_in(day_periods, [type, style, am_pm])
-    Map.get(am_pm, default_or_variant) || Map.get(am_pm, :default)
+
+    with {:ok, day_periods} <- Localize.Calendar.day_periods(locale, names_calendar(time)) do
+      am_pm = get_in(day_periods, [type, style, am_pm])
+      Map.get(am_pm, default_or_variant) || Map.get(am_pm, :default)
+    end
   end
 
   @doc false
   def localize(day_period, :day_periods, type, style, locale, options) do
     calendar = Keyword.get(options, :calendar, @default_calendar)
-    calendar_type = calendar.cldr_calendar_type()
 
-    day_periods_data = unwrap!(Localize.Calendar.day_periods(locale, calendar_type))
-    get_in(day_periods_data, [type, style, day_period])
+    with {:ok, calendar} <- validate_calendar(calendar),
+         {:ok, day_periods_data} <- Localize.Calendar.day_periods(locale, calendar) do
+      get_in(day_periods_data, [type, style, day_period])
+    end
+  end
+
+  # A leap month written in numbers, by the calendar's numeric leap
+  # pattern where it has one.
+  defp numeric_leap_month(month_patterns, month) when is_map(month_patterns) do
+    leap_pattern = get_in(month_patterns, [:numeric, :all, :leap])
+
+    [to_string(month)]
+    |> Localize.Substitution.substitute(leap_pattern)
+    |> :erlang.iolist_to_binary()
+  end
+
+  defp numeric_leap_month(_no_patterns, month) do
+    to_string(month)
   end
 
   # Calendars such as Hebrew encode the leap-year variant of a month
   # directly in the months data under a `_yeartype_leap` key; where no
   # variant exists, the `month_patterns` substitution of the lunisolar
   # calendars names the leap month from the month it follows.
-  defp leap_month_name(months_data, locale, calendar_type, type, style, month) do
+  defp leap_month_name(months_data, locale, names_calendar, type, style, month) do
     case get_in(months_data, [type, style, :"#{month}_yeartype_leap"]) do
       variant when is_binary(variant) ->
         variant
 
       _no_variant ->
-        substituted_leap_month(months_data, locale, calendar_type, type, style, month)
+        substituted_leap_month(months_data, locale, names_calendar, type, style, month)
     end
   end
 
-  defp substituted_leap_month(months_data, locale, calendar_type, type, style, month) do
-    month_patterns = unwrap!(Localize.Calendar.month_patterns(locale, calendar_type))
+  defp substituted_leap_month(months_data, locale, names_calendar, type, style, month) do
     name = get_in(months_data, [type, style, month])
 
-    if is_map(month_patterns) do
-      leap_pattern = get_in(month_patterns, [type, style, :leap])
-
-      [to_string(name)]
-      |> Localize.Substitution.substitute(leap_pattern)
-      |> :erlang.iolist_to_binary()
-    else
-      name
+    with {:ok, month_patterns} <- leap_month_patterns(locale, names_calendar) do
+      substitute_leap_month(month_patterns, name, type, style)
     end
+  end
+
+  # The patterns that name a calendar's leap months, or `nil` where the
+  # locale's data has none for it (the Hebrew calendar names its leap month
+  # in its month names); any other error is returned.
+  defp leap_month_patterns(locale, names_calendar) do
+    case Localize.Calendar.month_patterns(locale, names_calendar) do
+      {:error, %Localize.ItemNotFoundError{}} -> {:ok, nil}
+      other -> other
+    end
+  end
+
+  defp substitute_leap_month(month_patterns, name, type, style) when is_map(month_patterns) do
+    leap_pattern = get_in(month_patterns, [type, style, :leap])
+
+    [to_string(name)]
+    |> Localize.Substitution.substitute(leap_pattern)
+    |> :erlang.iolist_to_binary()
+  end
+
+  defp substitute_leap_month(_no_patterns, name, _type, _style) do
+    name
   end
 
   # CLDR cyclic names are keyed by the position in the sexagesimal cycle
   # (1..60), which the lunisolar calendars return; other calendars return
-  # their year, so it is reduced before the lookup. A calendar without
-  # cyclic name data, or without a name at this type and style, is
-  # written as its numeric year.
-  defp cyclic_year_name(cyclic_year, locale, calendar_type, type, style) do
-    case Localize.Calendar.cyclic_years(locale, calendar_type) do
+  # their year, so it is reduced before the lookup. A calendar whose
+  # locale data has no cyclic names, or none at this type and style, is
+  # written as its numeric year; any other error is returned.
+  defp cyclic_year_name(cyclic_year, locale, names_calendar, type, style) do
+    case Localize.Calendar.cyclic_years(locale, names_calendar) do
       {:ok, cyclic_year_data} ->
         cyclic_year_data
         |> get_in([:years, type, style, Localize.Utils.Math.amod(cyclic_year, 60)])
         |> cyclic_year_or_number(cyclic_year)
 
-      {:error, _no_data} ->
+      {:error, %Localize.ItemNotFoundError{}} ->
         to_string(cyclic_year)
+
+      {:error, _reason} = error ->
+        error
     end
   end
 
@@ -3844,28 +3924,29 @@ defmodule Calendrical do
      }}
   end
 
-  # The CLDR calendar whose data names a date's months, days and periods: the
-  # calendar's `cldr_calendar_type/3` for the date where it has one (a
-  # composite answers with the calendar in effect on the date), and otherwise
-  # its `cldr_calendar_type/0`. A date without its month or day is taken on
-  # the first.
-  defp date_calendar_type(datetime) do
+  # The calendar whose CLDR data names a date's months, days and periods:
+  # the member of a composite calendar in effect on the date, and otherwise
+  # the date's own calendar. Localize derives the CLDR calendar type from
+  # the module it is given. A date without its month or day is taken on the
+  # first; a value without a year, or a calendar that is no Calendrical
+  # calendar, is its own calendar.
+  defp names_calendar(%{year: year} = datetime) when is_integer(year) do
     calendar = Map.get(datetime, :calendar, @default_calendar)
 
-    case datetime do
-      %{year: year} when is_integer(year) ->
-        if Code.ensure_loaded?(calendar) and function_exported?(calendar, :cldr_calendar_type, 3),
-          do:
-            calendar.cldr_calendar_type(
-              year,
-              integer_or_first(Map.get(datetime, :month)),
-              integer_or_first(Map.get(datetime, :day))
-            ),
-          else: calendar.cldr_calendar_type()
-
-      _no_year ->
-        calendar.cldr_calendar_type()
+    if calendar_module?(calendar) do
+      Calendrical.Info.in_effect(
+        calendar,
+        year,
+        integer_or_first(Map.get(datetime, :month)),
+        integer_or_first(Map.get(datetime, :day))
+      )
+    else
+      calendar
     end
+  end
+
+  defp names_calendar(datetime) do
+    Map.get(datetime, :calendar, @default_calendar)
   end
 
   defp integer_or_first(value) when is_integer(value), do: value
@@ -3876,16 +3957,23 @@ defmodule Calendrical do
   # has seven days of the week, so they count from the date's own day of
   # the week whenever the calendar's week holds fewer.
   defp days_of_week(datetime, type, style, locale) do
-    for date <- days_of_the_week(datetime) do
-      day_of_week = day_of_week(date)
-      cardinal_day_of_week = iso_day_of_week(date)
+    names =
+      for date <- days_of_the_week(datetime) do
+        day_of_week_name(date, type, style, locale)
+      end
 
-      days_data = unwrap!(Localize.Calendar.days(locale, date_calendar_type(date)))
+    error = Enum.find(names, &match?({:error, _reason}, &1))
 
-      day_name =
-        get_in(days_data, [type, style, cardinal_day_of_week])
+    if is_nil(error) do
+      names
+    else
+      error
+    end
+  end
 
-      {day_of_week, day_name}
+  defp day_of_week_name(date, type, style, locale) do
+    with {:ok, days_data} <- Localize.Calendar.days(locale, names_calendar(date)) do
+      {day_of_week(date), get_in(days_data, [type, style, iso_day_of_week(date)])}
     end
   end
 
@@ -3941,12 +4029,12 @@ defmodule Calendrical do
   end
 
   @doc """
-  Returns a sorted list of tuples containing ordinal months and
-  month names for a give calendar.
+  Returns the month names of a calendar, keyed by ordinal month.
 
   ### Arguments
 
-  * `calendar` is any calendar module.
+  * `calendar` is a calendar module. A CLDR calendar type such as
+    `:gregorian` is not a calendar and is an error.
 
   * `options` is a keyword list of options.
 
@@ -3963,7 +4051,11 @@ defmodule Calendrical do
 
   ### Returns
 
-  * A sorted list of tuples of the format `{ordinal month number, month name}`.
+  * A map of month names keyed by ordinal month number, or
+
+  * `{:error, exception}` for a calendar that is not a calendar module
+    (`Calendrical.InvalidCalendarModuleError`), or a locale, type or style
+    that is not known.
 
   ### Examples
 
@@ -4017,7 +4109,7 @@ defmodule Calendrical do
 
   """
   @spec month_names(calendar :: calendar(), options :: Keyword.t()) ::
-          list({pos_integer, String.t()}) | {:error, Exception.t()}
+          %{pos_integer() => String.t()} | {:error, Exception.t()}
 
   def month_names(calendar, options \\ [])
 
@@ -4030,15 +4122,11 @@ defmodule Calendrical do
     type = Keyword.get(options, :type, :format)
     style = Keyword.get(options, :style, :abbreviated)
 
-    calendar_type =
-      if Code.ensure_loaded?(calendar) && function_exported?(calendar, :cldr_calendar_type, 0),
-        do: calendar.cldr_calendar_type(),
-        else: :gregorian
-
-    with {:ok, locale} <- Localize.validate_locale(locale),
+    with {:ok, calendar} <- validate_calendar(calendar),
+         {:ok, locale} <- Localize.validate_locale(locale),
          {:ok, type} <- validate_type(type),
-         {:ok, style} <- validate_style(style) do
-      month_names = unwrap!(Localize.Calendar.months(locale, calendar_type))
+         {:ok, style} <- validate_style(style),
+         {:ok, month_names} <- Localize.Calendar.months(locale, calendar) do
       get_in(month_names, [type, style])
     end
   end
@@ -4595,6 +4683,10 @@ defmodule Calendrical do
 
   * A `t:Calendar.date/0`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.date_from_iso_days(737425, Calendar.ISO)
@@ -4618,7 +4710,8 @@ defmodule Calendrical do
     {year, month, day} = Calendar.ISO.date_from_iso_days(iso_day_number)
     date = %Date{year: year, month: month, day: day, calendar: Calendar.ISO}
 
-    with {:ok, date} <- convert_date(date, calendar) do
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, date} <- convert_date(date, calendar) do
       date
     end
   end
@@ -4640,6 +4733,10 @@ defmodule Calendrical do
 
   * a `t:Calendar.date/0`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.date_from_tuple({2019, 3, 25}, Calendrical.Gregorian)
@@ -4654,7 +4751,9 @@ defmodule Calendrical do
           calendar()
         ) :: Date.t() | {:error, Exception.t()}
   def date_from_tuple({year, month, day}, calendar \\ Calendrical.Gregorian) do
-    new_date(year, month, day, calendar)
+    with {:ok, _calendar} <- validate_calendar(calendar) do
+      new_date(year, month, day, calendar)
+    end
   end
 
   # `Date.new/4`, answering what is no date with an exception rather than
@@ -4690,6 +4789,10 @@ defmodule Calendrical do
   * `{:error, %Calendrical.InvalidDateError{}}` for a date the calendar
     does not have.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.date_from_list([year: 2019, month: 3, day: 25], Calendrical.Gregorian)
@@ -4702,7 +4805,8 @@ defmodule Calendrical do
   @spec date_from_list(Keyword.t(), calendar()) :: Date.t() | {:error, Exception.t()}
   def date_from_list([{atom, _value} | _rest] = list, calendar \\ Calendrical.Gregorian)
       when is_atom(atom) do
-    with {:ok, year} <- date_part(list, :year, calendar),
+    with {:ok, _calendar} <- validate_calendar(calendar),
+         {:ok, year} <- date_part(list, :year, calendar),
          {:ok, month} <- date_part(list, :month, calendar),
          {:ok, day} <- date_part(list, :day, calendar) do
       new_date(year, month, day, calendar)
@@ -4740,6 +4844,10 @@ defmodule Calendrical do
   * `{:error, %Calendrical.InvalidDateError{}}` for a date the calendar
     does not have.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.date_from_day_of_year(2019, 32)
@@ -4771,7 +4879,9 @@ defmodule Calendrical do
     do: invalid_date(Calendar.ISO, year: year, day_of_year: day_of_year)
 
   def date_from_day_of_year(year, day_of_year, calendar) do
-    calendar.date_from_day_of_year(year, day_of_year)
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      calendar.date_from_day_of_year(year, day_of_year)
+    end
   end
 
   @doc """
@@ -4939,15 +5049,23 @@ defmodule Calendrical do
   def additional_calendars, do: @additional_calendars
 
   @doc """
-  Returns the Calendrical calendar module associated
-  with a CLDR calendar type.
+  Resolves the calendar name of a locale's `-u-ca-` extension or an
+  IXDTF `[u-ca=…]` suffix to the Calendrical calendar module that
+  keeps it.
 
-  CLDR calendar types are the atoms (or their string
-  equivalents) returned by `Localize.validate_calendar/1`
-  and listed by `supported_cldr_calendar_types/0`. This
-  function maps such a type to the corresponding
-  Calendrical calendar module if it is loaded in the
-  current build.
+  This is the boundary at which a calendar name becomes a calendar, and
+  the only place Calendrical maps one: everywhere else a calendar is a
+  calendar module, and a CLDR calendar type given in its place is an
+  error. `calendar_from_locale/1` reads a locale's `-u-ca-` through it,
+  and Localize asks it, through `Localize.Calendar.register_provider/1`,
+  for the calendar a locale's `-u-ca-` names when a value is in
+  `Calendar.ISO`. Several calendars share a CLDR type, so the module it
+  gives for a type is not the module a caller's calendar was: never use
+  it to turn a calendar's `cldr_calendar_type/0` back into a calendar.
+
+  The names are the CLDR calendar types listed by
+  `supported_cldr_calendar_types/0`, as atoms or as the strings a
+  language tag writes them in.
 
   The calendars in `additional_calendars/0` resolve here too, ahead of the
   CLDR lookup — every calendar Calendrical implements that no CLDR type
@@ -5290,215 +5408,286 @@ defmodule Calendrical do
   # Calendar data delegation functions
 
   @doc """
-  Returns the era data for a locale and calendar type.
+  Returns the era data for a locale and calendar.
+
+  The names are the calendar's own where it names its eras itself
+  (`era_names/1`), and otherwise CLDR's for the calendar type its eras
+  are counted in.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the era data.
+  * `{:ok, map}` where `map` holds the era names keyed by style, then
+    era number.
 
-  * `{:error, exception}` if the locale has no era data
-    for the calendar.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, eras} = Calendrical.eras(:en, :gregorian)
+      iex> {:ok, eras} = Calendrical.eras(:en, Calendrical.Gregorian)
       iex> eras.wide[1]
       "Anno Domini"
 
   """
-  @spec eras(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map()} | {:error, Exception.t()}
-  def eras(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.eras(locale, calendar)
+  @spec eras(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def eras(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.eras(locale, calendar)
+    end
   end
 
   @doc """
-  Returns the month name data for a locale and calendar type.
+  Returns the month name data for a locale and calendar.
+
+  The data is CLDR's for the calendar type the calendar names its
+  fields from.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the month name data.
+  * `{:ok, map}` where `map` holds the month names keyed by context,
+    then style, then month.
 
-  * `{:error, exception}` if the locale has no month name data
-    for the calendar.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, months} = Calendrical.months(:en, :gregorian)
+      iex> {:ok, months} = Calendrical.months(:en, Calendrical.Gregorian)
       iex> months.format.wide[1]
       "January"
 
   """
-  @spec months(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map()} | {:error, Exception.t()}
-  def months(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.months(locale, calendar)
+  @spec months(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def months(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.months(locale, calendar)
+    end
   end
 
   @doc """
-  Returns the day name data for a locale and calendar type.
+  Returns the day name data for a locale and calendar.
+
+  The data is CLDR's for the calendar type the calendar names its
+  fields from.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the day name data.
+  * `{:ok, map}` where `map` holds the day names keyed by context,
+    then style, then ISO day of the week (`1` is Monday).
 
-  * `{:error, exception}` if the locale has no day name data
-    for the calendar.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, days} = Calendrical.days(:en, :gregorian)
+      iex> {:ok, days} = Calendrical.days(:en, Calendrical.Gregorian)
       iex> days.format.wide[1]
       "Monday"
 
   """
-  @spec days(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map()} | {:error, Exception.t()}
-  def days(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.days(locale, calendar)
+  @spec days(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def days(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.days(locale, calendar)
+    end
   end
 
   @doc """
-  Returns the quarter name data for a locale and calendar type.
+  Returns the quarter name data for a locale and calendar.
+
+  The data is CLDR's for the calendar type the calendar names its
+  fields from.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the quarter name data.
+  * `{:ok, map}` where `map` holds the quarter names keyed by context,
+    then style, then quarter.
 
-  * `{:error, exception}` if the locale has no quarter name data
-    for the calendar.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, quarters} = Calendrical.quarters(:en, :gregorian)
+      iex> {:ok, quarters} = Calendrical.quarters(:en, Calendrical.Gregorian)
       iex> quarters.format.wide[1]
       "1st quarter"
 
   """
-  @spec quarters(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map()} | {:error, Exception.t()}
-  def quarters(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.quarters(locale, calendar)
+  @spec quarters(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def quarters(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.quarters(locale, calendar)
+    end
   end
 
   @doc """
-  Returns the day period data for a locale and calendar type.
+  Returns the day period data for a locale and calendar.
+
+  The data is CLDR's for the calendar type the calendar names its
+  fields from.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the day period data.
+  * `{:ok, map}` where `map` holds the day period names keyed by
+    context, then style, then period.
 
-  * `{:error, exception}` if the locale has no day period data
-    for the calendar.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, day_periods} = Calendrical.day_periods(:en, :gregorian)
+      iex> {:ok, day_periods} = Calendrical.day_periods(:en, Calendrical.Gregorian)
       iex> day_periods.format.abbreviated.noon
       "noon"
 
   """
-  @spec day_periods(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map()} | {:error, Exception.t()}
-  def day_periods(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.day_periods(locale, calendar)
+  @spec day_periods(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def day_periods(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.day_periods(locale, calendar)
+    end
   end
 
   @doc """
-  Returns the cyclic year data for a locale and calendar type.
+  Returns the cyclic year data for a locale and calendar.
+
+  The data is CLDR's for the calendar type the calendar names its
+  fields from.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the cyclic year data.
+  * `{:ok, map}` where `map` holds the names of the years of the
+    sexagenary cycle.
 
-  * `{:error, exception}` if the locale has no cyclic year data
-    for the calendar.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, cyclic_years} = Calendrical.cyclic_years(:en, :chinese)
+      iex> {:ok, cyclic_years} = Calendrical.cyclic_years(:en, Calendrical.Chinese)
       iex> cyclic_years.years.format.abbreviated[1]
       "jia-zi"
 
   """
-  @spec cyclic_years(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map()} | {:error, Exception.t()}
-  def cyclic_years(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.cyclic_years(locale, calendar)
+  @spec cyclic_years(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def cyclic_years(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.cyclic_years(locale, calendar)
+    end
   end
 
   @doc """
-  Returns the month pattern data for a locale and calendar type.
+  Returns the month pattern data for a locale and calendar.
+
+  The data is CLDR's for the calendar type the calendar names its
+  fields from.
 
   ### Arguments
 
   * `locale` is a locale identifier atom, string, or a
     `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`.
 
-  * `calendar` is a calendar type atom. The default is `:gregorian`.
+  * `calendar` is a calendar module. The default is
+    `Calendrical.Gregorian`.
 
   ### Returns
 
-  * `{:ok, map}` where the map holds the month pattern data.
+  * `{:ok, map}` where `map` holds the patterns that name leap months.
 
-  * `{:error, exception}` if the calendar has no month patterns,
-    as the Gregorian calendar has none.
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` where `calendar`
+    is not a calendar module, such as a CLDR calendar type like
+    `:gregorian`, or
+
+  * `{:error, exception}` if the locale is not known or has no such
+    data for the calendar.
 
   ### Examples
 
-      iex> {:ok, patterns} = Calendrical.month_patterns(:en, :chinese)
+      iex> {:ok, patterns} = Calendrical.month_patterns(:en, Calendrical.Chinese)
       iex> patterns.format.wide.leap
       [0, "bis"]
 
-      iex> {:error, %Localize.ItemNotFoundError{}} = Calendrical.month_patterns(:en, :gregorian)
+      iex> {:error, %Localize.ItemNotFoundError{}} =
+      ...>   Calendrical.month_patterns(:en, Calendrical.Gregorian)
 
   """
-  @spec month_patterns(LanguageTag.t() | String.t() | atom(), atom()) ::
-          {:ok, map() | nil} | {:error, Exception.t()}
-  def month_patterns(locale \\ Localize.get_locale(), calendar \\ :gregorian) do
-    Localize.Calendar.month_patterns(locale, calendar)
+  @spec month_patterns(Localize.locale(), calendar()) :: {:ok, map()} | {:error, Exception.t()}
+  def month_patterns(locale \\ Localize.get_locale(), calendar \\ @default_calendar) do
+    with {:ok, calendar} <- validate_calendar(calendar) do
+      Localize.Calendar.month_patterns(locale, calendar)
+    end
   end
 
   # Functions that aid in pattern matching
@@ -5563,10 +5752,4 @@ defmodule Calendrical do
       }
     end
   end
-
-  # Private helper to unwrap {:ok, data} tuples from Localize.Calendar functions.
-  # Used internally when we need the raw data for get_in/2 access.
-  @doc false
-  defp unwrap!({:ok, data}), do: data
-  defp unwrap!({:error, _}), do: nil
 end

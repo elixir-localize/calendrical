@@ -315,6 +315,19 @@ defmodule Calendrical.CoverageMainTest do
         Calendrical.strftime_options!(locale: :zz_invalid)
       end
     end
+
+    test "strftime_options! raises for a calendar that is no calendar module" do
+      for calendar <- [:gregorian, "gregorian", Enum] do
+        assert_raise Calendrical.InvalidCalendarModuleError, fn ->
+          Calendrical.strftime_options!(calendar: calendar, locale: :en)
+        end
+      end
+    end
+
+    test "strftime_options! names from the calendar it is given" do
+      options = Calendrical.strftime_options!(calendar: Calendrical.Hebrew, locale: :en)
+      assert options[:month_names].(1) == "Tishri"
+    end
   end
 
   describe "interval/3 and interval_stream/3" do
@@ -383,8 +396,11 @@ defmodule Calendrical.CoverageMainTest do
       assert names[7] == "Adar"
     end
 
-    test "a module without cldr_calendar_type/0 falls back to Gregorian data" do
-      assert Calendrical.month_names(Enum, locale: :en)[7] == "Jul"
+    test "a module that is no calendar, or a CLDR calendar type, is an error" do
+      for calendar <- [Enum, :gregorian, "gregorian", nil] do
+        assert {:error, %Calendrical.InvalidCalendarModuleError{}} =
+                 Calendrical.month_names(calendar, locale: :en)
+      end
     end
 
     test "error branches" do
@@ -401,31 +417,34 @@ defmodule Calendrical.CoverageMainTest do
 
   describe "calendar data delegation" do
     test "eras/2" do
-      assert {:ok, eras} = Calendrical.eras(:en, :gregorian)
+      assert {:ok, eras} = Calendrical.eras(:en, Calendrical.Gregorian)
       assert get_in(eras, [:abbreviated, 1]) == "AD"
       assert {:ok, _} = Calendrical.eras()
+      assert Calendrical.eras(:en, Calendar.ISO) == {:ok, eras}
     end
 
     test "months/2" do
-      assert {:ok, months} = Calendrical.months(:en, :gregorian)
+      assert {:ok, months} = Calendrical.months(:en, Calendrical.Gregorian)
       assert get_in(months, [:format, :abbreviated, 7]) == "Jul"
       assert {:ok, _} = Calendrical.months()
+      assert {:ok, hebrew} = Calendrical.months(:en, Calendrical.Hebrew)
+      assert get_in(hebrew, [:format, :wide, 1]) == "Tishri"
     end
 
     test "days/2" do
-      assert {:ok, days} = Calendrical.days(:en, :gregorian)
+      assert {:ok, days} = Calendrical.days(:en, Calendrical.Gregorian)
       assert get_in(days, [:format, :abbreviated, 7]) == "Sun"
       assert {:ok, _} = Calendrical.days()
     end
 
     test "quarters/2" do
-      assert {:ok, quarters} = Calendrical.quarters(:en, :gregorian)
+      assert {:ok, quarters} = Calendrical.quarters(:en, Calendrical.Gregorian)
       assert get_in(quarters, [:format, :abbreviated, 3]) == "Q3"
       assert {:ok, _} = Calendrical.quarters()
     end
 
     test "day_periods/2" do
-      assert {:ok, day_periods} = Calendrical.day_periods(:en, :gregorian)
+      assert {:ok, day_periods} = Calendrical.day_periods(:en, Calendrical.Gregorian)
 
       assert get_in(day_periods, [:format, :abbreviated, :am]) ==
                %{default: "AM", variant: "am"}
@@ -434,25 +453,42 @@ defmodule Calendrical.CoverageMainTest do
     end
 
     test "cyclic_years/2" do
-      assert {:ok, cyclic_years} = Calendrical.cyclic_years(:en, :chinese)
+      assert {:ok, cyclic_years} = Calendrical.cyclic_years(:en, Calendrical.Chinese)
       assert get_in(cyclic_years, [:years, :format, :abbreviated, 43]) == "bing-wu"
 
       assert {:error, %Localize.ItemNotFoundError{}} =
-               Calendrical.cyclic_years(:en, :gregorian)
+               Calendrical.cyclic_years(:en, Calendrical.Gregorian)
 
-      # The default calendar is :gregorian which has no cyclic year data.
+      # The default calendar, Calendrical.Gregorian, has no cyclic year data.
       assert {:error, %Localize.ItemNotFoundError{}} = Calendrical.cyclic_years()
     end
 
     test "month_patterns/2" do
-      assert {:ok, patterns} = Calendrical.month_patterns(:en, :chinese)
+      assert {:ok, patterns} = Calendrical.month_patterns(:en, Calendrical.Chinese)
       assert get_in(patterns, [:format, :wide, :leap]) == [0, "bis"]
 
       assert {:error, %Localize.ItemNotFoundError{}} =
-               Calendrical.month_patterns(:en, :gregorian)
+               Calendrical.month_patterns(:en, Calendrical.Gregorian)
 
-      # The default calendar is :gregorian which has no month patterns.
+      # The default calendar, Calendrical.Gregorian, has no month patterns.
       assert {:error, %Localize.ItemNotFoundError{}} = Calendrical.month_patterns()
+    end
+
+    test "a CLDR calendar type, a string or another module is no calendar" do
+      functions = [
+        &Calendrical.eras/2,
+        &Calendrical.months/2,
+        &Calendrical.days/2,
+        &Calendrical.quarters/2,
+        &Calendrical.day_periods/2,
+        &Calendrical.cyclic_years/2,
+        &Calendrical.month_patterns/2
+      ]
+
+      for function <- functions, calendar <- [:gregorian, :chinese, "gregorian", Enum, nil] do
+        assert {:error, %Calendrical.InvalidCalendarModuleError{}} = function.(:en, calendar),
+               "#{inspect(function)} with #{inspect(calendar)}"
+      end
     end
   end
 

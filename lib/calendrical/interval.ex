@@ -78,6 +78,10 @@ defmodule Calendrical.Interval do
 
   * A `t:Date.Range.t/0` representing the enumerable days in the `year`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> {:ok, _} = Calendrical.new(MyApp.FiscalUK, :month, year_begins: {4, 1}, year_number: :majority)
@@ -152,6 +156,10 @@ defmodule Calendrical.Interval do
 
   * A `t:Date.Range.t/0` representing the enumerable days in the `quarter`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> {:ok, _} = Calendrical.new(MyApp.FiscalUK, :month, year_begins: {4, 1}, year_number: :majority)
@@ -191,6 +199,10 @@ defmodule Calendrical.Interval do
 
   * `{:error, exception}` for a quadrimester the year does not have.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> Calendrical.Interval.quadrimester 2026, 2
@@ -225,6 +237,10 @@ defmodule Calendrical.Interval do
     `semester`, or
 
   * `{:error, exception}` for a semester the year does not have.
+
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
 
   ### Examples
 
@@ -319,6 +335,10 @@ defmodule Calendrical.Interval do
 
   * A `t:Date.Range.t/0` representing the enumerable days in the `month`.
 
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
+
   ### Examples
 
       iex> {:ok, _} = Calendrical.new(MyApp.FiscalUK, :month, year_begins: {4, 1}, year_number: :majority)
@@ -404,6 +424,10 @@ defmodule Calendrical.Interval do
   * A `t:Date.Range.t/0` representing the enumerable days in the `week`, or
 
   * `{:error, exception}` for a week the year does not have.
+
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
 
   ### Examples
 
@@ -511,6 +535,10 @@ defmodule Calendrical.Interval do
 
   * `{:error, %Calendrical.InvalidDateError{}}` if `day` is greater than
     the number of days in the year.
+
+  * `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a
+    `calendar` that is not a calendar module, such as a CLDR calendar
+    type like `:gregorian`.
 
   ### Examples
 
@@ -683,5 +711,11 @@ defmodule Calendrical.Interval do
   defp in_calendar(Calendar.ISO, interval),
     do: Calendrical.Gregorian |> interval.() |> coerce_iso_calendar()
 
-  defp in_calendar(calendar, interval), do: interval.(calendar)
+  # A calendar the caller names is a calendar module; anything else, a
+  # CLDR calendar type such as `:gregorian` included, is an error.
+  defp in_calendar(calendar, interval) do
+    with {:ok, calendar} <- Calendrical.validate_calendar(calendar) do
+      interval.(calendar)
+    end
+  end
 end

@@ -143,7 +143,7 @@ defmodule Calendrical.LunarJapanese do
   @impl Calendar
   def year_of_era(year, month, day) do
     iso_days = date_to_iso_days(year, month, day)
-    {day_of_era, era} = Calendrical.Era.day_of_era(:japanese, iso_days)
+    {day_of_era, era} = Calendrical.Era.day_of_era(__MODULE__, iso_days)
     era_start = iso_days - day_of_era + 1
 
     if era_start < @gregorian_reform_iso_days do
@@ -152,7 +152,7 @@ defmodule Calendrical.LunarJapanese do
       {era_start_year, _month, _day} = date_from_iso_days(era_start)
       {year - era_start_year + 1, era}
     else
-      Calendrical.Era.year_of_era(:japanese, iso_days, year + @gregorian_year_offset)
+      Calendrical.Era.year_of_era(__MODULE__, iso_days, year + @gregorian_year_offset)
     end
   end
 
@@ -189,7 +189,7 @@ defmodule Calendrical.LunarJapanese do
   @impl Calendar
   def day_of_era(year, month, day) do
     iso_days = date_to_iso_days(year, month, day)
-    Calendrical.Era.day_of_era(:japanese, iso_days)
+    Calendrical.Era.day_of_era(__MODULE__, iso_days)
   end
 
   @doc false

@@ -23,8 +23,9 @@ defmodule Calendrical.Formatter.HTML.Basic do
   def format_month(formatted_weeks, year, month, options) do
     %Options{caption: caption, id: id, class: class} = options
 
-    caption = caption || caption(year, month, options)
-    month_html(caption, id, class, day_names(options), formatted_weeks)
+    with caption when is_binary(caption) <- caption || caption(year, month, options) do
+      month_html(caption, id, class, day_names(options), formatted_weeks)
+    end
   end
 
   @impl true
@@ -52,29 +53,38 @@ defmodule Calendrical.Formatter.HTML.Basic do
 
   def format_day(date, _year, _month, :week, options) do
     class = class_from_date(@in_month_class, date, options)
-    {:ok, date} = Date.convert(date, Calendrical.Gregorian)
-    day_html(date.day, class)
+    day_html(gregorian_day(date), class)
   end
 
   def caption(year, month, options) do
     %Options{calendar: calendar, number_system: number_system, locale: locale} =
       options
 
-    {:ok, date} = Date.new(year, month, 1, calendar)
+    number_options = [locale: locale, format: "####", number_system: number_system]
 
-    month_name =
+    with month_name when is_binary(month_name) <- month_name(calendar, year, month, locale),
+         {:ok, year_string} <- Localize.Number.to_string(year, number_options) do
+      month_name <> " " <> year_string
+    end
+  end
+
+  # A calendar of weeks writes each day with its Gregorian day of the
+  # month, found from the day itself.
+  defp gregorian_day(date) do
+    gregorian =
       date
-      |> Calendrical.localize(:month, style: :wide)
+      |> Date.to_gregorian_days()
+      |> Date.from_gregorian_days()
 
-    year_string =
-      year
-      |> Localize.Number.to_string!(
-        locale: locale,
-        format: "####",
-        number_system: number_system
-      )
+    gregorian.day
+  end
 
-    month_name <> " " <> year_string
+  # A month is named from its first day, which is not the 1st of a month a
+  # calendar reform cut short: February 1918 in Russia begins on the 14th.
+  defp month_name(calendar, year, month, locale) do
+    with %Date.Range{first: first} <- calendar.month(year, month) do
+      Calendrical.localize(first, :month, style: :wide, locale: locale)
+    end
   end
 
   def day_names(options) do

@@ -2,6 +2,12 @@ defmodule Calendrical.Era do
   @moduledoc """
   Era arithmetic for CLDR calendars.
 
+  These functions are the implementation behind every calendar's
+  callbacks, and are internals. Each takes the calendar module whose
+  callback calls it, as that calendar passes itself, and does not check
+  it. Ask the calendar's own callback, or a `Calendrical` function of a
+  date, which reads the calendar from the date, instead.
+
   Era definitions come from the [era data in CLDR](https://github.com/unicode-org/cldr/blob/main/common/supplemental/supplementalData.xml) as Localize publishes it, where every era boundary is a proleptic Gregorian date. CLDR 49 carries the Japanese eras from Meiji onwards only; Localize supplies the earlier ones from its curated set, converted from their lunisolar proclamation dates. On first access the boundaries for a calendar type are resolved to ISO day counts and cached in `:persistent_term`, so lookups are lock-free and copy-free with no compile-time code generation.
 
   Two year-numbering styles cover all CLDR calendars:
@@ -336,7 +342,7 @@ defmodule Calendrical.Era do
   defp day_of_era_in(calendar, year, month, day) do
     if calendar.valid_date?(year, month, day) do
       info = calendar.info()
-      day_of_era(info.era_calendar_type, calendar.date_to_iso_days(year, month, day))
+      era_day(info.era_calendar_type, calendar.date_to_iso_days(year, month, day))
     else
       invalid_date(calendar, {year, month, day})
     end
@@ -377,12 +383,12 @@ defmodule Calendrical.Era do
   end
 
   @doc """
-  Returns the year of era and era number for a date.
+  Returns the year of era and era number of a day of a calendar, by
+  the era calendar and year-zero rule of its `info/0`.
 
   ### Arguments
 
-  * `cldr_calendar_type` is the CLDR calendar type of the
-    calendar, such as `:persian` or `:japanese`.
+  * `calendar` is a calendar module, the calendar whose callback asks.
 
   * `iso_days` is the date as a count of days since the
     proleptic ISO epoch.
@@ -392,64 +398,110 @@ defmodule Calendrical.Era do
 
   ### Returns
 
-  * A two-tuple `{year_of_era, era}`.
+  * A two-tuple `{year_of_era, era}`, or
+
+  * `{:error, exception}` for an `iso_days` or `year` that is not an
+    integer.
 
   ### Examples
 
       iex> iso_days = Date.to_gregorian_days(~D[2019-05-01])
-      iex> Calendrical.Era.year_of_era(:japanese, iso_days, 2019)
+      iex> Calendrical.Era.year_of_era(Calendrical.Japanese, iso_days, 2019)
       {1, 236}
 
-      iex> Calendrical.Era.year_of_era(:persian, 0, 1405)
+      iex> Calendrical.Era.year_of_era(Calendrical.Persian, 0, 1405)
       {1405, 0}
 
       # Taika, the first Japanese era, began in 645
       iex> iso_days = Date.to_gregorian_days(~D[0600-01-01])
-      iex> Calendrical.Era.year_of_era(:japanese, iso_days, 600)
+      iex> Calendrical.Era.year_of_era(Calendrical.Japanese, iso_days, 600)
       {-44, 0}
 
   """
-  @spec year_of_era(cldr_calendar_type(), integer(), Calendar.year()) ::
-          {Calendar.year(), Calendar.era()}
-  def year_of_era(cldr_calendar_type, iso_days, year) do
-    era_year(cldr_calendar_type, iso_days, year, true)
+  @spec year_of_era(calendar, integer(), Calendar.year()) ::
+          {Calendar.year(), Calendar.era()} | {:error, Exception.t()}
+  def year_of_era(calendar, iso_days, year) when is_integer(iso_days) and is_integer(year) do
+    info = calendar.info()
+    era_year(info.era_calendar_type, iso_days, year, info.year_zero?)
+  end
+
+  def year_of_era(calendar, iso_days, year) do
+    missing_or_invalid(calendar, "year_of_era", iso_days: iso_days, year: year)
   end
 
   @doc """
-  Returns the year of era and era number for a date, by a calendar's
-  year-zero rule: `year_of_era/3` with the rule of a calendar that has a
-  year 0.
+  Returns the day of era and era number of a day of a calendar, by the
+  era calendar of its `info/0`.
 
   ### Arguments
 
-  * `cldr_calendar_type` is the CLDR calendar type of the calendar, such
-    as `:persian` or `:japanese`.
+  * `calendar` is a calendar module, the calendar whose callback asks.
 
-  * `iso_days` is the date as a count of days since the proleptic ISO
-    epoch.
-
-  * `year` is the year of the date in the calendar's own numbering.
-
-  * `year_zero?` is whether the calendar has a year 0: where it has, year
-    0 is year 1 of the era before, and where it has none, year -1 is.
+  * `iso_days` is the date as a count of days since the
+    proleptic ISO epoch.
 
   ### Returns
 
-  * A two-tuple `{year_of_era, era}`.
+  * A two-tuple `{day_of_era, era}` where `day_of_era` counts from
+    the era's first day, or back from a before era's last day. A
+    date before the first era counts back from its start, so its
+    `day_of_era` is 0 or less, or
+
+  * `{:error, exception}` for an `iso_days` that is not an integer.
 
   ### Examples
 
-      iex> Calendrical.Era.era_year(:gregorian, 0, -1, true)
-      {2, 0}
+      iex> iso_days = Date.to_gregorian_days(~D[2019-05-01])
+      iex> Calendrical.Era.day_of_era(Calendrical.Japanese, iso_days)
+      {1, 236}
 
-      iex> Calendrical.Era.era_year(:gregorian, 0, -1, false)
+      iex> iso_days = Date.to_gregorian_days(~D[1911-12-31])
+      iex> Calendrical.Era.day_of_era(Calendrical.Roc, iso_days)
       {1, 0}
 
   """
-  @spec era_year(cldr_calendar_type(), integer(), Calendar.year(), boolean()) ::
-          {Calendar.year(), Calendar.era()}
-  def era_year(cldr_calendar_type, iso_days, year, year_zero?) do
-    era_data = era_data(cldr_calendar_type)
+  @spec day_of_era(calendar, integer()) :: {integer(), Calendar.era()} | {:error, Exception.t()}
+  def day_of_era(calendar, iso_days) when is_integer(iso_days) do
+    era_day(calendar.info().era_calendar_type, iso_days)
+  end
+
+  def day_of_era(calendar, iso_days) do
+    missing_or_invalid(calendar, "day_of_era", iso_days: iso_days)
+  end
+
+  @doc """
+  Returns the resolved era data of a calendar: CLDR's eras for the era
+  calendar of its `info/0`.
+
+  The data is computed on first access and cached in
+  `:persistent_term`.
+
+  ### Arguments
+
+  * `calendar` is a calendar module.
+
+  ### Returns
+
+  * A map with the era records (most recent era first), the
+    year-numbering mode and the forward and before era numbers.
+
+  ### Examples
+
+      iex> era_data = Calendrical.Era.era_data(Calendrical.Japanese)
+      iex> era_data.year_mode
+      :gregorian_offset
+
+  """
+  @spec era_data(calendar) :: map()
+  def era_data(calendar) do
+    era_data_of_type(calendar.info().era_calendar_type)
+  end
+
+  # The year of era of a day by an era calendar's CLDR data: the
+  # calendar's own year where its eras number years from its epoch, and
+  # counted from the era's first Gregorian year for the Japanese eras.
+  defp era_year(cldr_calendar_type, iso_days, year, year_zero?) do
+    era_data = era_data_of_type(cldr_calendar_type)
 
     case era_data.year_mode do
       :gregorian_offset ->
@@ -472,70 +524,17 @@ defmodule Calendrical.Era do
     end
   end
 
-  @doc """
-  Returns the day of era and era number for a date.
-
-  ### Arguments
-
-  * `cldr_calendar_type` is the CLDR calendar type of the
-    calendar, such as `:persian` or `:japanese`.
-
-  * `iso_days` is the date as a count of days since the
-    proleptic ISO epoch.
-
-  ### Returns
-
-  * A two-tuple `{day_of_era, era}` where `day_of_era` counts from
-    the era's first day, or back from a before era's last day. A
-    date before the first era counts back from its start, so its
-    `day_of_era` is 0 or less.
-
-  ### Examples
-
-      iex> iso_days = Date.to_gregorian_days(~D[2019-05-01])
-      iex> Calendrical.Era.day_of_era(:japanese, iso_days)
-      {1, 236}
-
-      iex> iso_days = Date.to_gregorian_days(~D[1911-12-31])
-      iex> Calendrical.Era.day_of_era(:roc, iso_days)
-      {1, 0}
-
-  """
-  @spec day_of_era(cldr_calendar_type(), integer()) :: {integer(), Calendar.era()}
-  def day_of_era(cldr_calendar_type, iso_days) do
-    case find_era(era_data(cldr_calendar_type).records, iso_days) do
+  defp era_day(cldr_calendar_type, iso_days) do
+    case find_era(era_data_of_type(cldr_calendar_type).records, iso_days) do
       {_position, %{to: to, era: era}} -> {to - iso_days + 1, era}
       {_position, %{from: from, era: era}} -> {iso_days - from + 1, era}
     end
   end
 
-  @doc """
-  Returns the resolved era data for a CLDR calendar type.
-
-  The data is computed on first access and cached in
-  `:persistent_term`.
-
-  ### Arguments
-
-  * `cldr_calendar_type` is the CLDR calendar type of the
-    calendar, such as `:persian` or `:japanese`.
-
-  ### Returns
-
-  * A map with the era records (most recent era first), the
-    year-numbering mode and the forward/before era numbers.
-
-  Raises `Localize.UnknownCalendarError` for a type CLDR does not define.
-
-  ### Examples
-
-      iex> era_data = Calendrical.Era.era_data(:japanese)
-      iex> era_data.year_mode
-      :gregorian_offset
-
-  """
-  @spec era_data(cldr_calendar_type()) :: map()
-  def era_data(cldr_calendar_type) when is_atom(cldr_calendar_type) do
+  # The era data of a CLDR calendar type, built once and kept in
+  # `:persistent_term`. The type is a calendar's own `era_calendar_type`,
+  # never a caller's.
+  defp era_data_of_type(cldr_calendar_type) when is_atom(cldr_calendar_type) do
     key = {__MODULE__, cldr_calendar_type}
 
     case :persistent_term.get(key, :__not_loaded__) do

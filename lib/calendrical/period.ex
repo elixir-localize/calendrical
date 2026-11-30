@@ -4,6 +4,12 @@ defmodule Calendrical.Period do
   kernel: the days of a year and of a month, the quarters, quadrimesters
   and semesters, the day of the year and the days a year has.
 
+  These functions are the implementation behind every calendar's
+  callbacks, and are internals. Each takes the calendar module whose
+  callback calls it, as that calendar passes itself, and does not check
+  it. Ask the calendar's own callback, or a `Calendrical` function of a
+  date, which reads the calendar from the date, instead.
+
   A quarter, quadrimester or semester is a run of 3, 4 or 6 of the twelve
   traditional months, each ending where the next begins. A calendar with
   leap months places them through `Calendrical.Month.month_from_traditional/3`,

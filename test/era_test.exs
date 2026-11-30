@@ -54,14 +54,14 @@ defmodule Calendrical.EraTest do
     test "ROC and before-ROC count from 1912" do
       assert Calendrical.Roc.year_of_era(115, 1, 1) == {115, 1}
       # ROC year 0 is 1911 CE, the first year before the republic.
-      assert Era.year_of_era(:roc, iso_days(~D[1911-06-01]), 0) == {1, 0}
-      assert Era.year_of_era(:roc, iso_days(~D[1910-06-01]), -1) == {2, 0}
+      assert Era.year_of_era(Calendrical.Roc, iso_days(~D[1911-06-01]), 0) == {1, 0}
+      assert Era.year_of_era(Calendrical.Roc, iso_days(~D[1910-06-01]), -1) == {2, 0}
     end
 
     test "Islamic year zero and below are in the before-Hijra era" do
-      assert Era.year_of_era(:islamic_civil, 0, 1447) == {1447, 0}
-      assert Era.year_of_era(:islamic_civil, 0, 0) == {1, 1}
-      assert Era.year_of_era(:islamic_civil, 0, -1) == {2, 1}
+      assert Era.year_of_era(Calendrical.Islamic.Civil, 0, 1447) == {1447, 0}
+      assert Era.year_of_era(Calendrical.Islamic.Civil, 0, 0) == {1, 1}
+      assert Era.year_of_era(Calendrical.Islamic.Civil, 0, -1) == {2, 1}
     end
   end
 
@@ -154,32 +154,32 @@ defmodule Calendrical.EraTest do
 
   describe "day_of_era/2" do
     test "first day of an era is day one" do
-      assert Era.day_of_era(:japanese, iso_days(~D[2019-05-01])) == {1, 236}
-      assert Era.day_of_era(:gregorian, iso_days(~D[0001-01-01])) == {1, 1}
-      assert Era.day_of_era(:roc, iso_days(~D[1912-01-01])) == {1, 1}
+      assert Era.day_of_era(Calendrical.Japanese, iso_days(~D[2019-05-01])) == {1, 236}
+      assert Era.day_of_era(Calendrical.Gregorian, iso_days(~D[0001-01-01])) == {1, 1}
+      assert Era.day_of_era(Calendrical.Roc, iso_days(~D[1912-01-01])) == {1, 1}
     end
 
     test "days count forward within an era" do
-      assert Era.day_of_era(:japanese, iso_days(~D[2019-05-31])) == {31, 236}
+      assert Era.day_of_era(Calendrical.Japanese, iso_days(~D[2019-05-31])) == {31, 236}
     end
 
     test "a date before every era counts back from the first era's start" do
       # The Chinese era begins on -2636-02-15.
-      assert Era.day_of_era(:chinese, iso_days(~D[-2636-02-15])) == {1, 0}
-      assert Era.day_of_era(:chinese, iso_days(~D[-2636-02-14])) == {0, 0}
-      assert Era.day_of_era(:chinese, iso_days(~D[-2636-02-12])) == {-2, 0}
-      assert {_day, 0} = Era.day_of_era(:chinese, iso_days(~D[-9999-01-01]))
+      assert Era.day_of_era(Calendrical.Chinese, iso_days(~D[-2636-02-15])) == {1, 0}
+      assert Era.day_of_era(Calendrical.Chinese, iso_days(~D[-2636-02-14])) == {0, 0}
+      assert Era.day_of_era(Calendrical.Chinese, iso_days(~D[-2636-02-12])) == {-2, 0}
+      assert {_day, 0} = Era.day_of_era(Calendrical.Chinese, iso_days(~D[-9999-01-01]))
     end
 
     test "a before era counts back from its last day, as Calendar.ISO counts BCE" do
       for date <- Date.range(~D[-0002-12-25], ~D[0001-01-05]) do
-        assert Era.day_of_era(:gregorian, iso_days(date)) ==
+        assert Era.day_of_era(Calendrical.Gregorian, iso_days(date)) ==
                  Calendar.ISO.day_of_era(date.year, date.month, date.day)
       end
 
-      assert Era.day_of_era(:roc, iso_days(~D[1911-12-31])) == {1, 0}
-      assert Era.day_of_era(:roc, iso_days(~D[1911-01-01])) == {365, 0}
-      assert Era.day_of_era(:islamic_civil, iso_days(~D[0622-07-18])) == {1, 1}
+      assert Era.day_of_era(Calendrical.Roc, iso_days(~D[1911-12-31])) == {1, 0}
+      assert Era.day_of_era(Calendrical.Roc, iso_days(~D[1911-01-01])) == {365, 0}
+      assert Era.day_of_era(Calendrical.Islamic.Civil, iso_days(~D[0622-07-18])) == {1, 1}
       assert Calendrical.Roc.day_of_era(0, 12, 31) == {1, 0}
     end
   end
@@ -230,19 +230,19 @@ defmodule Calendrical.EraTest do
 
   describe "era_data/1" do
     test "is cached in persistent_term after first access" do
-      data = Era.era_data(:persian)
+      data = Era.era_data(Calendrical.Persian)
       assert :persistent_term.get({Calendrical.Era, :persian}) == data
-      assert Era.era_data(:persian) == data
+      assert Era.era_data(Calendrical.Persian) == data
     end
 
     test "records are ordered most recent era first" do
-      %{records: [first | _rest] = records} = Era.era_data(:japanese)
+      %{records: [first | _rest] = records} = Era.era_data(Calendrical.Japanese)
       assert first.era == 236
       assert length(records) == 237
     end
 
     test "pre-Meiji Japanese era boundaries are the curated proleptic Gregorian dates" do
-      %{records: records} = Era.era_data(:japanese)
+      %{records: records} = Era.era_data(Calendrical.Japanese)
 
       # Anchors from Localize's curated era set, the researched proleptic
       # Gregorian dates of the proclamations CLDR 48 recorded as lunisolar
@@ -264,19 +264,13 @@ defmodule Calendrical.EraTest do
     end
 
     test "Meiji and later Japanese era boundaries are proleptic Gregorian" do
-      %{records: records} = Era.era_data(:japanese)
+      %{records: records} = Era.era_data(Calendrical.Japanese)
 
       meiji = Enum.find(records, &(&1.era == 232))
       assert meiji.from == Date.to_gregorian_days(~D[1868-10-23])
 
       reiwa = Enum.find(records, &(&1.era == 236))
       assert reiwa.from == Date.to_gregorian_days(~D[2019-05-01])
-    end
-
-    test "an unknown calendar type raises Localize.UnknownCalendarError" do
-      assert_raise Localize.UnknownCalendarError, fn ->
-        Era.era_data(:no_such_calendar)
-      end
     end
   end
 end

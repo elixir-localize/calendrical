@@ -122,7 +122,7 @@ defmodule Calendrical.Coptic do
   @impl true
   @spec day_of_era(year, month, day) :: {integer(), 1}
   def day_of_era(year, month, day) do
-    Calendrical.Era.day_of_era(:coptic, date_to_iso_days(year, month, day))
+    Calendrical.Era.day_of_era(__MODULE__, date_to_iso_days(year, month, day))
   end
 
   @doc """

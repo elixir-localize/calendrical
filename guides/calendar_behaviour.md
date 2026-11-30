@@ -16,7 +16,7 @@ A Calendrical calendar implements Elixir's `Calendar` behaviour and the eight ca
 
 * `shift/6` and `diff/3` — the calendar's arithmetic in years, quarters, months, weeks and days, under one clamping contract: with `clamp: true`, the default, a day the month reached lacks becomes its last day, a traditional month the year reached lacks becomes the month it repeats, and a count across a missing year 0 goes a year further.
 
-Every other answer is derived from the kernel and the primitives by the derived API, `Calendrical.Month`, `Calendrical.Week`, `Calendrical.Period`, `Calendrical.Era` and `Calendrical.Shift`, plain functions that take the calendar first. Every calendar also carries those answers as functions of its own module, so a consumer that holds only a calendar module, as Localize does, asks it any question:
+Every other answer is derived from the kernel and the primitives by the derived API, `Calendrical.Month`, `Calendrical.Week`, `Calendrical.Period`, `Calendrical.Era` and `Calendrical.Shift`, plain functions that take the calendar first. They are internals: each is called by a calendar's own callback with the calendar itself, and does not check the module it is given. Every calendar carries those answers as functions of its own module, so a consumer that holds only a calendar module, as Localize does, asks the calendar any question:
 
     iex> Calendrical.Hebrew.month_of_year(5786, 7, 1)
     8

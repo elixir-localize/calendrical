@@ -53,8 +53,14 @@ defmodule Calendrical.Formatter.Options do
     end
   end
 
-  def validate_option(:calendar, _options, nil) do
-    {:ok, Calendrical.default_calendar()}
+  # No `:calendar` is the default calendar; one given as `nil` is no
+  # calendar module.
+  def validate_option(:calendar, options, nil) do
+    if Keyword.has_key?(options, :calendar) do
+      Calendrical.validate_calendar(nil)
+    else
+      {:ok, Calendrical.default_calendar()}
+    end
   end
 
   def validate_option(:calendar, _options, Calendar.ISO) do

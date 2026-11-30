@@ -186,39 +186,12 @@ defmodule Calendrical.Preference do
     end
   end
 
-  @doc """
-  Returns the Calendrical calendar module for a territory and a
-  preferred calendar type.
-
-  The calendar type is chosen when the territory lists it among its
-  preferences, or the territory has its own variant of it. Otherwise
-  the territory's first loaded preference is returned, as
-  `calendar_from_territory/1` does.
-
-  ### Arguments
-
-  * `territory` is any valid ISO 3166 alpha-2 code as an upcased
-    `t:atom/0` (e.g. `:US`, `:IR`, `:JP`).
-
-  * `calendar` is a CLDR calendar type such as `:persian` or
-    `:buddhist`.
-
-  ### Returns
-
-  * `{:ok, calendar_module}` on success.
-
-  * `{:error, exception}` if the territory is unknown.
-
-  ### Examples
-
-      iex> Calendrical.Preference.calendar_from_territory(:IR, :persian)
-      {:ok, Calendrical.Persian}
-
-      iex> Calendrical.Preference.calendar_from_territory(:US, :persian)
-      {:ok, Calendrical.US}
-
-  """
-  def calendar_from_territory(territory, calendar) when is_atom(territory) do
+  # The calendar module of a territory for the calendar a locale's `-u-ca-`
+  # names: the territory's own variant of it, the named calendar where the
+  # territory lists it among its preferences, and otherwise the territory's
+  # first loaded preference. The name is resolved here, at the `-u-ca-`
+  # boundary, and is never taken from a caller as a calendar.
+  defp territory_calendar_for_name(territory, calendar) when is_atom(territory) do
     case territory_calendar_override_module(territory, calendar) do
       nil -> calendar_from_territory_preference(territory, calendar)
       calendar_module -> {:ok, calendar_module}
@@ -368,7 +341,7 @@ defmodule Calendrical.Preference do
 
       _default_or_unknown ->
         with {:ok, territory} <- territory_from(locale) do
-          calendar_from_territory(territory, calendar)
+          territory_calendar_for_name(territory, calendar)
         end
     end
   end
@@ -392,6 +365,10 @@ defmodule Calendrical.Preference do
   defp override(nil), do: :none
   defp override(module), do: {:ok, module}
 
+  # The calendar modules of CLDR's calendar types: the table
+  # `Calendrical.calendar_from_cldr_calendar_type/1` resolves a `-u-ca-` or
+  # IXDTF calendar name by, and nothing else. A CLDR type given where a
+  # calendar is expected is never mapped to a module.
   @doc false
   def calendar_modules do
     @calendar_modules
@@ -408,16 +385,5 @@ defmodule Calendrical.Preference do
 
   def calendar_module(other) do
     {:error, Calendrical.unknown_calendar_error(other)}
-  end
-
-  @doc false
-  def calendar_from_name(name) do
-    calendar_module = calendar_module(name)
-
-    if Code.ensure_loaded?(calendar_module) do
-      calendar_module
-    else
-      nil
-    end
   end
 end

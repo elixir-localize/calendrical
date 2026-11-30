@@ -144,18 +144,35 @@ defmodule Calendrical.Format do
     %Options{calendar: calendar, formatter: formatter} = options
     range = 1..month_numbers(calendar, year)
 
-    year
-    |> months(range, options)
-    |> formatter.format_year(year, options)
+    with {:ok, months} <- months(year, range, options) do
+      formatter.format_year(months, year, options)
+    end
   end
 
   # A month the year does not have — Adar I outside a Hebrew leap year,
-  # or a month a calendar reform removed — is left out.
+  # or a month a calendar reform removed — is left out; any other error is
+  # the year's.
   defp months(year, range, options) do
-    for month <- range,
-        formatted = month(year, month, options),
-        not match?({:error, _reason}, formatted),
-        do: formatted
+    formatted = for month <- range, do: month(year, month, options)
+    error = Enum.find(formatted, &year_error?/1)
+
+    if is_nil(error) do
+      {:ok, Enum.reject(formatted, &match?({:error, _reason}, &1))}
+    else
+      error
+    end
+  end
+
+  defp year_error?({:error, %Calendrical.InvalidDateError{}}) do
+    false
+  end
+
+  defp year_error?({:error, _reason}) do
+    true
+  end
+
+  defp year_error?(_formatted) do
+    false
   end
 
   # The highest month number the year may use: a calendar that numbers

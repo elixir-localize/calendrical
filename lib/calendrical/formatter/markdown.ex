@@ -18,17 +18,18 @@ defmodule Calendrical.Formatter.Markdown do
   def format_month(formatted_weeks, year, month, options) do
     %Options{caption: caption, calendar: calendar} = options
 
-    caption = @heading <> (caption || Basic.caption(year, month, options))
+    with caption when is_binary(caption) <- caption || Basic.caption(year, month, options) do
+      days =
+        options.day_names
+        |> Enum.map_join(@cell_join, &elem(&1, 1))
 
-    days =
-      options.day_names
-      |> Enum.map_join(@cell_join, &elem(&1, 1))
+      separator =
+        [" :---: "]
+        |> List.duplicate(calendar.days_in_week())
+        |> Enum.join(@cell_join)
 
-    separator =
-      List.duplicate([" :---: "], calendar.days_in_week())
-      |> Enum.join(@cell_join)
-
-    Enum.join([caption, "", days, separator, formatted_weeks], "\n")
+      Enum.join([@heading <> caption, "", days, separator, formatted_weeks], "\n")
+    end
   end
 
   @impl true

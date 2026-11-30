@@ -39,7 +39,7 @@ defmodule Calendrical.Vietnamese.Test do
 
     test "a Vietnamese locale requesting the chinese calendar resolves to Vietnamese" do
       assert Preference.calendar_from_locale("vi-u-ca-chinese") == {:ok, Vietnamese}
-      assert Preference.calendar_from_territory(:VN, :chinese) == {:ok, Vietnamese}
+      assert Preference.calendar_from_locale("vi-VN-u-ca-chinese") == {:ok, Vietnamese}
     end
 
     test "the VN civil default is unchanged (Gregorian), and other territories are untouched" do

@@ -77,9 +77,9 @@ defmodule Calendrical.Test do
   end
 
   test "that persian, coptic and ethopic calendar date exists" do
-    assert {:ok, _} = Calendrical.eras(:en, :persian)
-    assert {:ok, _} = Calendrical.eras(:en, :coptic)
-    assert {:ok, _} = Calendrical.eras(:en, :ethiopic)
+    assert {:ok, _} = Calendrical.eras(:en, Calendrical.Persian)
+    assert {:ok, _} = Calendrical.eras(:en, Calendrical.Coptic)
+    assert {:ok, _} = Calendrical.eras(:en, Calendrical.Ethiopic)
   end
 
   test "that we default the year and calendar when localizing a partial date that has only a month" do

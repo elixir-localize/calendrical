@@ -217,6 +217,23 @@ defmodule Calendrical.BanglaTest do
       end
     end
 
+    # The catalogue is `bn` alone. A validated tag's territory is its likely
+    # one (`bn` is bn-Beng-BD), so a locale is served by the catalogue that
+    # matches it as a tag, whether its territory was asked for or is likely,
+    # and a language with no catalogue keeps the English names.
+    test "is the Bangla name for any Bangla locale, and English for another language" do
+      bangla = %{wide: %{0 => "বঙ্গাব্দ"}, abbreviated: %{0 => "বঙ্গাব্দ"}, narrow: %{0 => "বঙ্গাব্দ"}}
+      english = %{wide: %{0 => "Bangabda"}, abbreviated: %{0 => "BS"}, narrow: %{0 => "BS"}}
+
+      for locale <- [:bn, "bn-BD", "bn-IN", "bn-Beng", "bn-u-rg-inzzzz"] do
+        assert Bangla.era_names(locale) == {:ok, bangla}, "for #{inspect(locale)}"
+      end
+
+      for locale <- [:en, "en-BD", "en-IN", :fr, "hi-IN"] do
+        assert Bangla.era_names(locale) == {:ok, english}, "for #{inspect(locale)}"
+      end
+    end
+
     test "a calendar that names no era of its own leaves it to CLDR" do
       assert Calendrical.Indian.era_names(:en) == :cldr
       assert Calendrical.Gregorian.era_names(:bn) == :cldr

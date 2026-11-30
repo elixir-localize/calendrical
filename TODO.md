@@ -2,6 +2,20 @@
 
 Calendrical's open work. Design documents live in `plans/`.
 
+## Open
+
+* [ ] **Name and own the `:persistent_term` caches** — rule 12: `Calendrical.calendar_module?/1` (`lib/calendrical.ex`), `Calendrical.Month.lengths/1` and the era data in `Calendrical.Era` keep values in `:persistent_term` that `guides/supervision.md` does not name and a host cannot disable or own.
+
+* [ ] **Bump the CI matrix to the latest OTP patches** — OTP 27.3.4.20, 28.5.0.9 and 29.1.3 (the lint row) are out; the workflow pins 27.3.4.19, 28.5.0.8 and 29.1.2.
+
+* [ ] **README wording** — line 3 says 21 calendar systems and "Calendrical 2.0 is built on Localize 1.4", where Features lists 23 calendars; `STATUS.md` names Localize 1.6.
+
+* [ ] **Build structs without struct literals** — rule 15: Localize's `Localize.Credo.StructLiteral` finds 61 literals here (23 in `lib`, 38 in `test`; `Date`, `Geo.PointZ`, `Duration` and exceptions, none a `LanguageTag`). Replace them with `struct!/2` or the constructor, measuring `date_from_iso_days/1` before and after, and adopt the check in `.credo/checks/`. Sites in [plans/localize-1.12-language-tags.md](plans/localize-1.12-language-tags.md).
+
+## Blocked
+
+* [ ] **Move to Localize 1.12** — in the tree, uncommitted (2026-11-30): [plans/localize-1.12.patch](plans/localize-1.12.patch) applied with `{:localize, "~> 1.12"}`, every calendar a caller supplies is a calendar module (rule 10), held by `Calendrical.Credo.CldrCalendarType` and `test/calendar_argument_conformance_test.exs`, and `Localize.Calendar`'s name functions are passed the calendar that governs the date. Tested against localize's working tree; the release waits on hex. Blocked on localize ~> 1.12.
+
 ## Deferred
 
 * [ ] **Decide the astronomical Umm al-Qura rule after 1450 AH** — reviewed: it is KACST's rule to 1450 AH (335 of 336 months), and from 1451 AH KACST's projected table and ICU's follow a stricter one, moonset at least 19.5 minutes after sunset or a moon at least 18 hours old (598 of 600 and 287 of 287 months). It is not a crescent-visibility criterion (Yallop and Odeh fail), and ICU carries KACST's table without a rule; deferred (user, 2026-10-06) until the criterion behind KACST's projected months is found. Analysis in [plans/umm-al-qura-astronomical.md](plans/umm-al-qura-astronomical.md).

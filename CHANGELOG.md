@@ -4,6 +4,40 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.0] — Unreleased
+
+### Breaking changes
+
+* `Calendrical.eras/2`, `months/2`, `days/2`, `quarters/2`, `day_periods/2`, `cyclic_years/2` and `month_patterns/2` take a calendar module, `Calendrical.Gregorian` by default, and return `{:error, %Calendrical.InvalidCalendarModuleError{}}` for a CLDR calendar type such as `:gregorian`.
+
+* `Calendrical.Era.year_of_era/3`, `day_of_era/2` and `era_data/1` take the calendar module whose callback asks, in place of a CLDR calendar type; `era_year/4` is removed.
+
+* `Calendrical.Preference.calendar_from_territory/2` is removed; `Calendrical.calendar_from_cldr_calendar_type/1` remains only as the `-u-ca-` and IXDTF resolver.
+
+* `Calendrical.month_names/2` returns an error, and `Calendrical.strftime_options!/1` raises, for a calendar that is not a calendar module, where both named it from Gregorian data.
+
+### Changed
+
+* Requires `localize ~> 1.12`, whose `Localize.Calendar` takes a calendar module; a composite's date is named from the member calendar in effect on it.
+
+* An error from Localize while naming a date part or a caption is returned as `{:error, exception}`, where it was written as `nil` or as a number.
+
+* `Calendrical.Month`, `Week`, `Period`, `Era`, `Info` and `Shift` are documented as internals: each is called by a calendar's callback with the calendar itself.
+
+### Fixed
+
+* The functions that take a calendar where there is no date (the date constructors, `convert/2`, `first_day_of_year/2` and the like, the `Calendrical.Interval` constructors and the `:calendar` options) return `{:error, %Calendrical.InvalidCalendarModuleError{}}` for anything else, where most raised.
+
+* Exception messages no longer wrap the values they name in bidi isolates, which Localize 1.8 added; `Calendrical.Gettext` formats with `bidi: :none`.
+
+* Era names find their catalogue with `Localize.Locale.gettext_locale_id/2`, matching the locale as a language tag rather than building `bn_BD` as text.
+
+* `Calendrical.localize/3` names a Bangla date's era from the calendar's own names ("BS"), not from CLDR's Indian era.
+
+* `Calendrical.Format.month/3` captions a month a calendar reform began after its 1st, such as Russia's February 1918, where it raised `MatchError`, and names it in the formatter's `:locale`.
+
+* `Calendrical.dates_in_gregorian_year/4` answers for `Calendar.ISO`, and `Calendrical.Reform.calendar_for/1` returns an error for a language tag Localize refuses, where each raised.
+
 ## [2.5.0] — 2026-11-01
 
 ### Added

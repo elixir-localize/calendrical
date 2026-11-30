@@ -2,6 +2,12 @@ defmodule Calendrical.Info do
   @moduledoc """
   The static facts about a calendar, as data.
 
+  These functions are the implementation behind every calendar's
+  callbacks, and are internals. Each takes the calendar module whose
+  callback calls it, as that calendar passes itself, and does not check
+  it. Ask the calendar's own callback, or a `Calendrical` function of a
+  date, which reads the calendar from the date, instead.
+
   Every calendar answers `info/0` with one of these structs, built once
   when the calendar is compiled. The facts are what a calendar is rather
   than what it computes: the CLDR calendars that name its months and its

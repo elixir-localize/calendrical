@@ -4,6 +4,12 @@ defmodule Calendrical.Month do
   kernel: how a month is named and numbered, which months a year has and
   which days a month has, and the lengths a month can have.
 
+  These functions are the implementation behind every calendar's
+  callbacks, and are internals. Each takes the calendar module whose
+  callback calls it, as that calendar passes itself, and does not check
+  it. Ask the calendar's own callback, or a `Calendrical` function of a
+  date, which reads the calendar from the date, instead.
+
   A date's month is its position in the year. A calendar names that
   position in two ways. Its traditional number is the number the culture
   gives the month, `n`, or `{n, :leap}` for an intercalary month that

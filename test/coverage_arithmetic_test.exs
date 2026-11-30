@@ -536,16 +536,16 @@ defmodule CoverageArithmeticTest do
   end
 
   describe "Preference" do
-    test "calendar_from_territory/2 with a requested calendar present in the preferences" do
+    test "a -u-ca- calendar the territory prefers is that calendar" do
       assert Preference.preferences_for_territory(:SA) ==
                {:ok, [:gregorian, :islamic_umalqura, :islamic, :islamic_rgsa]}
 
-      assert Preference.calendar_from_territory(:SA, :islamic_umalqura) ==
+      assert Preference.calendar_from_locale("ar-SA-u-ca-islamic-umalqura") ==
                {:ok, Calendrical.Islamic.UmmAlQura}
     end
 
-    test "calendar_from_territory/2 with a requested calendar absent from the preferences" do
-      assert Preference.calendar_from_territory(:US, :coptic) == {:ok, Calendrical.US}
+    test "calendar_from_territory/2 is not public: a CLDR type is no calendar" do
+      refute function_exported?(Preference, :calendar_from_territory, 2)
     end
 
     test "calendar_from_locale/0 uses the process locale" do
@@ -586,10 +586,6 @@ defmodule CoverageArithmeticTest do
                Preference.calendar_module(:bogus)
     end
 
-    test "calendar_from_name returns the module for a loaded calendar" do
-      assert Preference.calendar_from_name(:gregorian) == Calendrical.Gregorian
-    end
-
     test "calendar_from_locale with an invalid locale term" do
       assert {:error, %Localize.InvalidLocaleError{}} = Preference.calendar_from_locale(123)
     end
@@ -597,47 +593,58 @@ defmodule CoverageArithmeticTest do
 
   describe "Era" do
     test "era_data for julian-dated calendars resolves era boundaries to iso days" do
-      assert Era.era_data(:coptic).records == [
+      assert Era.era_data(Calendrical.Coptic).records == [
                %{code: :am, from: 103_970, era: 1, gregorian_year: 284}
              ]
 
-      assert Era.era_data(:ethiopic).records == [
+      assert Era.era_data(Calendrical.Ethiopic).records == [
                %{code: :am, from: 3161, era: 1, gregorian_year: 8},
                %{code: :aa, from: -2_005_714, era: 0, gregorian_year: -5492}
              ]
     end
 
     test "era_data for the islamic calendar family" do
-      for cldr_calendar_type <- [:islamic, :islamic_civil, :islamic_rgsa, :islamic_umalqura] do
-        assert [%{code: :bh, to: 227_379, era: 1}, %{code: :ah, from: 227_380, era: 0}] =
-                 Era.era_data(cldr_calendar_type).records
+      for calendar <- [
+            Calendrical.Islamic.Observational,
+            Calendrical.Islamic.Civil,
+            Calendrical.Islamic.Rgsa,
+            Calendrical.Islamic.UmmAlQura
+          ] do
+        assert [
+                 %{code: :bh, to: 227_379, era: 1},
+                 %{code: :ah, from: 227_380, era: 0}
+               ] = Era.era_data(calendar).records
       end
 
       assert [%{code: :bh, to: 227_378, era: 1}, %{code: :ah, from: 227_379, era: 0}] =
-               Era.era_data(:islamic_tbla).records
+               Era.era_data(Calendrical.Islamic.Tbla).records
     end
 
     test "day_of_era for an end-dated (BCE-style) era record counts back from the era end" do
-      assert Era.day_of_era(:gregorian, Date.to_gregorian_days(~D[0000-12-31])) == {1, 0}
-      assert Era.day_of_era(:gregorian, Date.to_gregorian_days(~D[0000-01-01])) == {366, 0}
+      assert Era.day_of_era(Calendrical.Gregorian, Date.to_gregorian_days(~D[0000-12-31])) ==
+               {1, 0}
+
+      assert Era.day_of_era(Calendrical.Gregorian, Date.to_gregorian_days(~D[0000-01-01])) ==
+               {366, 0}
     end
 
     test "gregorian_offset year_of_era clamps to year 1 before the era label year" do
       iso_days = Date.to_gregorian_days(~D[2019-05-01])
 
-      assert Era.year_of_era(:japanese, iso_days, 2019) == {1, 236}
-      assert Era.year_of_era(:japanese, iso_days, 2018) == {1, 236}
-      assert Era.year_of_era(:japanese, iso_days, 2020) == {2, 236}
+      assert Era.year_of_era(Calendrical.Japanese, iso_days, 2019) == {1, 236}
+      assert Era.year_of_era(Calendrical.Japanese, iso_days, 2018) == {1, 236}
+      assert Era.year_of_era(Calendrical.Japanese, iso_days, 2020) == {2, 236}
     end
 
     test "identity year_of_era without a before era keeps the year" do
-      assert Era.year_of_era(:coptic, 0, -5) == {-5, 1}
+      assert Era.year_of_era(Calendrical.Coptic, 0, -5) == {-5, 1}
     end
 
-    test "era_data raises for an unknown calendar type" do
-      assert_raise Localize.UnknownCalendarError, fn ->
-        Era.era_data(:bogus)
-      end
+    test "a day or year that is no integer is an error" do
+      assert {:error, %Calendrical.InvalidDateError{}} = Era.day_of_era(Calendrical.Coptic, "x")
+
+      assert {:error, %Calendrical.MissingFieldsError{}} =
+               Era.year_of_era(Calendrical.Coptic, 0, nil)
     end
   end
 

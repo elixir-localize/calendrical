@@ -292,11 +292,11 @@ defmodule Calendrical.Reform do
     Calendrical.Composite.new(module, config)
   end
 
+  # A language tag's territory is its region override or its likely
+  # territory; a tag whose fields Localize refuses is an error.
   defp normalize_territory(%Localize.LanguageTag{} = locale) do
-    # territory_from_locale/1 always resolves a LanguageTag to {:ok, territory},
-    # falling back to the default locale's territory when none is present.
-    case Localize.Territory.territory_from_locale(locale) do
-      {:ok, territory} -> normalize_territory(territory)
+    with {:ok, territory} <- Localize.Territory.territory_from_locale(locale) do
+      normalize_territory(territory)
     end
   end
 

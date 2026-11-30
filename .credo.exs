@@ -8,7 +8,8 @@
       name: "default",
       strict: true,
       # The house checks: an error tuple holds an exception
-      # (`Calendrical.Credo.ErrorTuple`).
+      # (`Calendrical.Credo.ErrorTuple`), and a calendar is a calendar
+      # module (`Calendrical.Credo.CldrCalendarType`).
       requires: [".credo/checks/*.ex"],
       files: %{
         included: ["lib/", "test/"],
@@ -27,6 +28,11 @@
           # the atoms Elixir's own Calendar callbacks return, so only `lib/`
           # is checked.
           {Calendrical.Credo.ErrorTuple, files: %{included: ["lib/"]}},
+
+          # A calendar is a calendar module, never a CLDR calendar type
+          # (`Calendrical.Credo.CldrCalendarType`, rule 10). Only `lib/` is
+          # checked: the tests give CLDR types to show them refused.
+          {Calendrical.Credo.CldrCalendarType, files: %{included: ["lib/"]}},
 
           # Test support fixtures do not need moduledocs.
           {Credo.Check.Readability.ModuleDoc, files: %{excluded: ["test/"]}},

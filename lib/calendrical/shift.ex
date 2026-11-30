@@ -5,6 +5,12 @@ defmodule Calendrical.Shift do
   and `c:Calendrical.diff/3` that `use Calendrical.Calendar` supplies,
   computed from the calendar's kernel.
 
+  These functions are the implementation behind every calendar's
+  callbacks, and are internals. Each takes the calendar module whose
+  callback calls it, as that calendar passes itself, and does not check
+  it. Ask the calendar's own callback, or a `Calendrical` function of a
+  date, which reads the calendar from the date, instead.
+
   The contract every calendar's `shift/6` honours, whatever its maker:
 
   * Days and weeks are counted on the day line, through

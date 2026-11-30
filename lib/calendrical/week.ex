@@ -3,6 +3,12 @@ defmodule Calendrical.Week do
   The weeks of any calendar, computed once for every calendar from its
   kernel.
 
+  These functions are the implementation behind every calendar's
+  callbacks, and are internals. Each takes the calendar module whose
+  callback calls it, as that calendar passes itself, and does not check
+  it. Ask the calendar's own callback, or a `Calendrical` function of a
+  date, which reads the calendar from the date, instead.
+
   Every calendar's weeks follow one rule, TR35's: a week is seven days
   and begins on the day the calendar's `c:Calendrical.info/0` names
   (`info().weeks.first_day`, 1 for Monday to 7 for Sunday); week 1 of a
