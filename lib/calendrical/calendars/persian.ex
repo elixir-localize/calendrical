@@ -26,6 +26,16 @@ defmodule Calendrical.Persian do
   1479 and on most years near them, and part as the cycle and the sky
   drift apart.
 
+  ### Astro must be started
+
+  This calendar's functions compute the year's start with Astro, from
+  the JPL ephemeris Astro loads when it starts, and raise if Astro is
+  not started. The `:calendrical` application and
+  `Calendrical.Supervisor` start Astro when it is not running; an
+  application that starts neither starts Astro first, with its
+  application or `Astro.Supervisor`. The [supervision
+  guide](supervision.html) gives the order.
+
   """
 
   # The first day of year 1 by the equinox: 19 March 622 (Julian), 22 March

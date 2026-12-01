@@ -92,6 +92,15 @@ defmodule Calendrical.Islamic.UmmAlQura.Astronomical do
 
   * Dershowitz & Reingold, *Calendrical Calculations* (4th ed.), Chapter 6.
 
+  ## Astro must be started
+
+  This calendar's functions compute its months with Astro, from the JPL
+  ephemeris Astro loads when it starts, and raise if Astro is not
+  started. The `:calendrical` application and `Calendrical.Supervisor`
+  start Astro when it is not running; an application that starts neither
+  starts Astro first, with its application or `Astro.Supervisor`. The
+  [supervision guide](supervision.html) gives the order.
+
   """
 
   # Geographic constants – Great Mosque of Mecca (al-Masjid al-Ḥarām)

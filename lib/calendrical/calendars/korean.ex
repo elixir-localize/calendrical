@@ -58,6 +58,15 @@ defmodule Calendrical.Korean do
   August 2051 and August 2074, is inside the uncertainty of the
   ephemeris, and the month it begins is uncertain by a day.
 
+  ## Astro must be started
+
+  This calendar's functions compute its months with Astro, from the JPL
+  ephemeris Astro loads when it starts, and raise if Astro is not
+  started. The `:calendrical` application and `Calendrical.Supervisor`
+  start Astro when it is not running; an application that starts neither
+  starts Astro first, with its application or `Astro.Supervisor`. The
+  [supervision guide](supervision.html) gives the order.
+
   """
   use Calendrical.Calendar.Lunisolar,
     epoch: Application.compile_env(:calendrical, :korean_epoch, ~D[-2332-02-15]),

@@ -70,6 +70,15 @@ defmodule Calendrical.Chinese do
   fell 14 minutes before midnight in mean time and after it at UTC+8;
   reckoning those years at UTC+8, as ICU does, would miss three.
 
+  ## Astro must be started
+
+  This calendar's functions compute its months with Astro, from the JPL
+  ephemeris Astro loads when it starts, and raise if Astro is not
+  started. The `:calendrical` application and `Calendrical.Supervisor`
+  start Astro when it is not running; an application that starts neither
+  starts Astro first, with its application or `Astro.Supervisor`. The
+  [supervision guide](supervision.html) gives the order.
+
   """
 
   use Calendrical.Calendar.Lunisolar,

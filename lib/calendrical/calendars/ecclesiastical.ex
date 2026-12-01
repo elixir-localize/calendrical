@@ -106,6 +106,17 @@ defmodule Calendrical.Ecclesiastical do
   * World Council of Churches, *Towards a Common Date for Easter*,
     Aleppo Consultation, 1997.
 
+  ## Astro must be started
+
+  The Western and Orthodox feasts need no astronomy, but
+  `astronomical_easter_sunday/1`, `astronomical_good_friday/1` and
+  `paschal_full_moon/1` compute with Astro, from the JPL ephemeris Astro
+  loads when it starts, and raise if Astro is not started. The
+  `:calendrical` application and `Calendrical.Supervisor` start Astro
+  when it is not running; an application that starts neither starts
+  Astro first, with its application or `Astro.Supervisor`. The
+  [supervision guide](supervision.html) gives the order.
+
   """
 
   alias Calendrical.Kday

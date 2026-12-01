@@ -59,6 +59,16 @@ defmodule Calendrical.Islamic.UmmAlQura do
   * R.H. van Gent, "The Umm al-Qura Calendar of Saudi Arabia",
     <https://webspace.science.uu.nl/~gent0113/islam/ummalqura.htm>.
 
+  ## Astro must be started
+
+  The dates need no astronomy, but `date_at/2` and `day_bounds/1`
+  compute sunset with Astro, from the JPL ephemeris Astro loads when it
+  starts, and raise if Astro is not started. The `:calendrical`
+  application and `Calendrical.Supervisor` start Astro when it is not
+  running; an application that starts neither starts Astro first, with
+  its application or `Astro.Supervisor`. The [supervision
+  guide](supervision.html) gives the order.
+
   """
 
   use Calendrical.Calendar,

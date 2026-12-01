@@ -61,6 +61,16 @@ defmodule Calendrical.Calendar.Lunisolar do
         def location(_iso_days), do: {39.9, 116.4, 44, 8 / 24}
       end
 
+  ### Astro must be started
+
+  The functions of a calendar made by this module compute its months
+  with Astro, from the JPL ephemeris Astro loads when it starts, and
+  raise if Astro is not started. The `:calendrical` application and
+  `Calendrical.Supervisor` start Astro when it is not running; an
+  application that starts neither starts Astro first, with its
+  application or `Astro.Supervisor`. The [supervision
+  guide](supervision.html) gives the order.
+
   """
 
   @known_options [:epoch, :location, :cldr_calendar_type, :era_calendar_type]

@@ -36,18 +36,36 @@ defmodule MyApp.Julian do
     weeks: [first_day: 1, min_days_in_first_week: 1]
 
   @impl Calendar
-  def leap_year?(year), do: rem(year, 4) == 0
+  def leap_year?(year) do
+    rem(year, 4) == 0
+  end
 
   @impl Calendar
-  def days_in_month(year, 2), do: if(leap_year?(year), do: 29, else: 28)
-  def days_in_month(_year, month) when month in [4, 6, 9, 11], do: 30
-  def days_in_month(_year, _month), do: 31
+  def days_in_month(year, 2) do
+    if leap_year?(year) do
+      29
+    else
+      28
+    end
+  end
+
+  def days_in_month(_year, month) when month in [4, 6, 9, 11] do
+    30
+  end
+
+  def days_in_month(_year, _month) do
+    31
+  end
 
   @impl true
-  def date_to_iso_days(year, month, day), do: Calendrical.Julian.date_to_iso_days(year, month, day)
+  def date_to_iso_days(year, month, day) do
+    Calendrical.Julian.date_to_iso_days(year, month, day)
+  end
 
   @impl true
-  def date_from_iso_days(iso_days), do: Calendrical.Julian.date_from_iso_days(iso_days)
+  def date_from_iso_days(iso_days) do
+    Calendrical.Julian.date_from_iso_days(iso_days)
+  end
 end
 ```
 
@@ -149,7 +167,9 @@ defmodule MyApp.Chinese do
     epoch: ~D[-2636-02-15],
     location: &__MODULE__.location/1
 
-  def location(_iso_days), do: {39.9, 116.4, 44, 8 / 24}
+  def location(_iso_days) do
+    {39.9, 116.4, 44, 8 / 24}
+  end
 end
 ```
 

@@ -27,7 +27,7 @@ defmodule Calendrical.Supervisor do
       # mix.exs
       def deps do
         [
-          {:calendrical, "~> 2.3", runtime: false}
+          {:calendrical, "~> 2.6", runtime: false}
         ]
       end
 
