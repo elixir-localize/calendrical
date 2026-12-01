@@ -315,20 +315,11 @@ defmodule Calendrical do
 
   @days [1, 2, 3, 4, 5, 6, 7]
   @days_in_a_week Enum.count(@days)
-  @the_world Localize.Territory.the_world()
   @valid_precision [:years, :quarters, :months, :weeks, :days]
   @default_calendar Calendrical.Gregorian
   @mjd_epoch_in_iso_days 678_941
   @mjd_epoch_in_mjd 678_576
   @unix_epoch_fixed 719_163
-  @week_info Localize.SupplementalData.weeks()
-
-  # World (001) defaults, used for territories that are valid ISO
-  # codes (private-use ranges) but absent from CLDR week data.
-  @world_weekend_start get_in(@week_info, [:weekend_start, @the_world])
-  @world_weekend_end get_in(@week_info, [:weekend_end, @the_world])
-  @world_weekend Enum.to_list(@world_weekend_start..@world_weekend_end)
-  @world_weekdays @days -- @world_weekend
   @valid_types [:format, :stand_alone]
   @valid_styles [:wide, :abbreviated, :narrow]
 
@@ -787,14 +778,16 @@ defmodule Calendrical do
   @spec calendar_for_territory(atom() | String.t(), Keyword.t()) ::
           {:ok, calendar()} | {:error, Exception.t()}
   def calendar_for_territory(territory, config \\ []) do
-    with {:ok, territory} <- Localize.validate_territory(territory) do
+    with {:ok, territory} <- Localize.validate_territory(territory),
+         {:ok, first_day} <- first_day_for_territory(territory),
+         {:ok, min_days} <- min_days_for_territory(territory) do
       calendar_name = Module.concat(__MODULE__, territory)
 
       weeks =
         config
         |> Keyword.get(:weeks, [])
-        |> Keyword.put_new(:first_day, first_day_for_territory(territory))
-        |> Keyword.put_new(:min_days_in_first_week, min_days_for_territory(territory))
+        |> Keyword.put_new(:first_day, first_day)
+        |> Keyword.put_new(:min_days_in_first_week, min_days)
 
       config = Keyword.put(config, :weeks, weeks)
 
@@ -2797,8 +2790,8 @@ defmodule Calendrical do
     with {:ok, locale} <- Localize.validate_locale(locale),
          {:ok, default_territory} <- Localize.Territory.territory_from_locale(locale),
          territory = Keyword.get(options, :territory, default_territory),
-         {:ok, territory} <- Localize.validate_territory(territory) do
-      iso_day_of_week(date) in weekend(territory)
+         {:ok, weekend} <- weekend(territory) do
+      iso_day_of_week(date) in weekend
     end
   end
 
@@ -2880,8 +2873,8 @@ defmodule Calendrical do
     with {:ok, locale} <- Localize.validate_locale(locale),
          {:ok, default_territory} <- Localize.Territory.territory_from_locale(locale),
          territory = Keyword.get(options, :territory, default_territory),
-         {:ok, territory} <- Localize.validate_territory(territory) do
-      iso_day_of_week(date) in weekdays(territory)
+         {:ok, weekdays} <- weekdays(territory) do
+      iso_day_of_week(date) in weekdays
     end
   end
 
@@ -2892,6 +2885,11 @@ defmodule Calendrical do
   Note that the first day of the first week is commonly
   not aligned with the first day of the year.
 
+  The day is found by `Localize.Calendar.first_day_for_locale/1`,
+  which follows TR35: a `-u-fw-` day, else the first day of a
+  `-u-rg-` region, else Monday for the `-u-ca-iso8601` calendar,
+  else the first day of the locale's territory.
+
   ### Arguments
 
   * `locale` is any locale or locale name validated
@@ -2899,38 +2897,35 @@ defmodule Calendrical do
 
   ### Returns
 
-  * The first day of the week for the territory
-    associated with `locale` where `1` means `Monday`
-    and `7` means `Sunday` or
+  * `{:ok, day}` where `day` is the first day of the week,
+    `1` meaning `Monday` and `7` meaning `Sunday`, or
 
   * `{:error, exception}` where `exception` is an exception struct.
 
   ### Examples
 
       iex> Calendrical.first_day_for_locale(:en)
-      7
+      {:ok, 7}
 
       iex> Calendrical.first_day_for_locale("en-GB")
-      1
+      {:ok, 1}
+
+      iex> Calendrical.first_day_for_locale("en-u-fw-mon")
+      {:ok, 1}
 
   """
-  @spec first_day_for_locale(LanguageTag.t() | String.t() | atom()) ::
-          day_of_week() | {:error, Exception.t()}
-  def first_day_for_locale(%LanguageTag{} = locale) do
-    with {:ok, territory} <- Localize.Territory.territory_from_locale(locale) do
-      first_day_for_territory(territory)
-    end
-  end
-
-  def first_day_for_locale(locale) when is_locale_reference(locale) do
-    with {:ok, locale} <- Localize.validate_locale(locale) do
-      first_day_for_locale(locale)
-    end
+  @spec first_day_for_locale(Localize.locale()) ::
+          {:ok, day_of_week()} | {:error, Exception.t()}
+  def first_day_for_locale(locale) do
+    Localize.Calendar.first_day_for_locale(locale)
   end
 
   @doc """
   Returns the minimum days in the first week of a year
   for a given locale.
+
+  The number is found by `Localize.Calendar.min_days_for_locale/1`,
+  which honours a `-u-rg-` region as TR35 describes.
 
   ### Arguments
 
@@ -2939,80 +2934,76 @@ defmodule Calendrical do
 
   ### Returns
 
-  * The minimum number of days in the first week of the
-    year for the territory associated with `locale` or
+  * `{:ok, days}` where `days` is the minimum number of days in
+    the first week of the year, or
 
   * `{:error, exception}` where `exception` is an exception struct.
 
   ### Examples
 
       iex> Calendrical.min_days_for_locale(:en)
-      1
+      {:ok, 1}
 
       iex> Calendrical.min_days_for_locale("en-GB")
-      4
+      {:ok, 4}
 
   """
-  @spec min_days_for_locale(LanguageTag.t() | String.t() | atom()) ::
-          1..7 | {:error, Exception.t()}
-  def min_days_for_locale(%LanguageTag{} = locale) do
-    with {:ok, territory} <- Localize.Territory.territory_from_locale(locale) do
-      min_days_for_territory(territory)
-    end
-  end
-
-  def min_days_for_locale(locale) when is_locale_reference(locale) do
-    with {:ok, locale} <- Localize.validate_locale(locale) do
-      min_days_for_locale(locale)
-    end
+  @spec min_days_for_locale(Localize.locale()) ::
+          {:ok, 1..7} | {:error, Exception.t()}
+  def min_days_for_locale(locale) do
+    Localize.Calendar.min_days_for_locale(locale)
   end
 
   @doc """
-  Returns a list of the days of the week that
-  are considered a weekend for a given
-  territory (region, country).
+  Returns the days of the week that are a weekend
+  in a territory (region, country).
 
   ### Arguments
 
-  * `territory` is any valid ISO3166-2 code.
+  * `territory` is any territory code validated by
+    `Localize.validate_territory/1`.
 
   ### Returns
 
-  * A list of integers representing the days of
-    the week that are weekend days. Here `1` means
-    `Monday` and `7` means `Sunday`.
+  * `{:ok, days}` where `days` is the list of weekend days,
+    `1` meaning `Monday` and `7` meaning `Sunday`, or
+
+  * `{:error, exception}` where `exception` is an exception struct.
 
   ### Examples
 
       iex> Calendrical.weekend("US")
-      [6, 7]
+      {:ok, [6, 7]}
 
       iex> Calendrical.weekend("IN")
-      [7]
+      {:ok, [7]}
 
       iex> Calendrical.weekend("SA")
-      [5, 6]
+      {:ok, [5, 6]}
 
       iex> {:error, %Localize.UnknownTerritoryError{}} = Calendrical.weekend("yy")
 
   """
-  @spec weekend(atom() | String.t()) :: [day_of_week()] | {:error, Exception.t()}
-  def weekend(territory)
+  @spec weekend(atom() | String.t()) :: {:ok, [day_of_week(), ...]} | {:error, Exception.t()}
+  def weekend(territory) do
+    Localize.Calendar.weekend(territory)
+  end
 
   @doc """
-  Returns a list of the days of the week that
-  are considered a weekend for a given
-  territory (country).
+  Returns the days of the week that are weekdays
+  in a territory (region, country).
 
   ### Arguments
 
-  * `territory` is any valid ISO3166-2 code.
+  * `territory` is any territory code validated by
+    `Localize.validate_territory/1`.
 
   ### Returns
 
-  * A list of integers representing the days of
-    the week that are week days. Here `1` means
-    `Monday` and `7` means `Sunday`.
+  * `{:ok, days}` where `days` is the list of weekdays,
+    `1` meaning `Monday` and `7` meaning `Sunday`, or
+
+  * `{:error, exception}` where `exception` is an exception struct.
 
   ### Notes
 
@@ -3022,19 +3013,21 @@ defmodule Calendrical do
   ### Examples
 
       iex> Calendrical.weekdays("US")
-      [1, 2, 3, 4, 5]
+      {:ok, [1, 2, 3, 4, 5]}
 
       iex> Calendrical.weekdays("IN")
-      [1, 2, 3, 4, 5, 6]
+      {:ok, [1, 2, 3, 4, 5, 6]}
 
       iex> Calendrical.weekdays("SA")
-      [1, 2, 3, 4, 7]
+      {:ok, [1, 2, 3, 4, 7]}
 
       iex> {:error, %Localize.UnknownTerritoryError{}} = Calendrical.weekdays("yy")
 
   """
-  @spec weekdays(atom() | String.t()) :: [day_of_week()] | {:error, Exception.t()}
-  def weekdays(territory)
+  @spec weekdays(atom() | String.t()) :: {:ok, [day_of_week(), ...]} | {:error, Exception.t()}
+  def weekdays(territory) do
+    Localize.Calendar.weekdays(territory)
+  end
 
   @doc """
   Returns the first day of the week for a
@@ -3042,31 +3035,29 @@ defmodule Calendrical do
 
   ### Arguments
 
-  * `territory` is any valid ISO3166-2 code.
+  * `territory` is any territory code validated by
+    `Localize.validate_territory/1`.
 
   ### Returns
 
-  * The first day of the week for this territory
-    where `1` means `Monday` and `7` means `Sunday` or
+  * `{:ok, day}` where `day` is the first day of the week,
+    `1` meaning `Monday` and `7` meaning `Sunday`, or
 
   * `{:error, exception}` where `exception` is an exception struct.
 
   ### Examples
 
       iex> Calendrical.first_day_for_territory(:US)
-      7
+      {:ok, 7}
 
       iex> Calendrical.first_day_for_territory("GB")
-      1
+      {:ok, 1}
 
   """
   @spec first_day_for_territory(atom() | String.t()) ::
-          day_of_week() | {:error, Exception.t()}
+          {:ok, day_of_week()} | {:error, Exception.t()}
   def first_day_for_territory(territory) do
-    case territory_week_data(:first_day, territory) do
-      day when day in 1..7 -> day
-      {:error, _reason} = error -> error
-    end
+    Localize.Calendar.first_day_for_territory(territory)
   end
 
   @doc """
@@ -3075,86 +3066,29 @@ defmodule Calendrical do
 
   ### Arguments
 
-  * `territory` is any valid ISO3166-2 code.
+  * `territory` is any territory code validated by
+    `Localize.validate_territory/1`.
 
   ### Returns
 
-  * The minimum number of days in the first week of
-    the year for this territory or
+  * `{:ok, days}` where `days` is the minimum number of days in
+    the first week of the year, or
 
   * `{:error, exception}` where `exception` is an exception struct.
 
   ### Examples
 
       iex> Calendrical.min_days_for_territory(:US)
-      1
+      {:ok, 1}
 
       iex> Calendrical.min_days_for_territory(:GB)
-      4
+      {:ok, 4}
 
   """
   @spec min_days_for_territory(atom() | String.t()) ::
-          1..7 | {:error, Exception.t()}
+          {:ok, 1..7} | {:error, Exception.t()}
   def min_days_for_territory(territory) do
-    case territory_week_data(:min_days, territory) do
-      min_days when min_days in 1..7 -> min_days
-      {:error, _reason} = error -> error
-    end
-  end
-
-  # Resolves first-day and minimum-days from Localize's runtime week
-  # data rather than clauses compiled from it, so the values follow
-  # the loaded CLDR data and the `in 1..7` domain guard above is the
-  # published contract. A validated territory absent from the week
-  # data (a valid ISO code such as the private-use range) takes the
-  # world default.
-  defp territory_week_data(key, territory) do
-    case Localize.validate_territory(territory) do
-      {:ok, validated} ->
-        week_info = Localize.SupplementalData.weeks()
-        get_in(week_info, [key, validated]) || get_in(week_info, [key, @the_world])
-
-      {:error, _reason} = error ->
-        error
-    end
-  end
-
-  for territory <- Localize.SupplementalData.known_territories() do
-    starts =
-      get_in(@week_info, [:weekend_start, territory]) ||
-        get_in(@week_info, [:weekend_start, @the_world])
-
-    ends =
-      get_in(@week_info, [:weekend_end, territory]) ||
-        get_in(@week_info, [:weekend_end, @the_world])
-
-    def weekend(unquote(territory)) do
-      unquote(Enum.to_list(starts..ends))
-    end
-
-    def weekdays(unquote(territory)) do
-      unquote(@days -- Enum.to_list(starts..ends))
-    end
-  end
-
-  # In the fallback below, a validated territory equal to the input
-  # has no generated clause (a valid ISO code absent from CLDR week
-  # data, such as the private-use range), so it takes the world
-  # default. Recursing unconditionally looped forever on such codes.
-  def weekend(territory) do
-    case Localize.validate_territory(territory) do
-      {:ok, ^territory} -> @world_weekend
-      {:ok, validated} -> weekend(validated)
-      {:error, _reason} = error -> error
-    end
-  end
-
-  def weekdays(territory) do
-    case Localize.validate_territory(territory) do
-      {:ok, ^territory} -> @world_weekdays
-      {:ok, validated} -> weekdays(validated)
-      {:error, _reason} = error -> error
-    end
+    Localize.Calendar.min_days_for_territory(territory)
   end
 
   @doc """

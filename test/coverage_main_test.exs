@@ -614,9 +614,9 @@ defmodule Calendrical.CoverageMainTest do
 
   describe "territory week data fallbacks" do
     test "string territories are validated then resolved" do
-      assert Calendrical.first_day_for_territory("us") == 7
-      assert Calendrical.min_days_for_territory("us") == 1
-      assert Calendrical.weekend("sa") == [5, 6]
+      assert Calendrical.first_day_for_territory("us") == {:ok, 7}
+      assert Calendrical.min_days_for_territory("us") == {:ok, 1}
+      assert Calendrical.weekend("sa") == {:ok, [5, 6]}
     end
 
     test "unknown territories return errors" do
@@ -631,10 +631,10 @@ defmodule Calendrical.CoverageMainTest do
     end
 
     test "valid territories without CLDR data use the world defaults" do
-      assert Calendrical.first_day_for_territory(:XX) == 1
-      assert Calendrical.min_days_for_territory(:XX) == 1
-      assert Calendrical.weekend(:XX) == [6, 7]
-      assert Calendrical.weekdays(:XX) == [1, 2, 3, 4, 5]
+      assert Calendrical.first_day_for_territory(:XX) == {:ok, 1}
+      assert Calendrical.min_days_for_territory(:XX) == {:ok, 1}
+      assert Calendrical.weekend(:XX) == {:ok, [6, 7]}
+      assert Calendrical.weekdays(:XX) == {:ok, [1, 2, 3, 4, 5]}
     end
   end
 

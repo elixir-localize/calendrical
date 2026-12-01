@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 * `Calendrical.Preference.calendar_from_territory/2` is removed; `Calendrical.calendar_from_cldr_calendar_type/1` remains only as the `-u-ca-` and IXDTF resolver.
 
+* `Calendrical.first_day_for_locale/1`, `min_days_for_locale/1`, `first_day_for_territory/1`, `min_days_for_territory/1`, `weekend/1` and `weekdays/1` return `{:ok, value}`, delegating to Localize 1.12's `Localize.Calendar`, so a locale's first day also honours `-u-fw-` and `-u-rg-`.
+
 * `Calendrical.month_names/2` returns an error, and `Calendrical.strftime_options!/1` raises, for a calendar that is not a calendar module, where both named it from Gregorian data.
 
 ### Changed

@@ -379,6 +379,15 @@ iex> cyclic_years.years.format.abbreviated[1]
 
 `Calendrical.days/2`, `Calendrical.quarters/2`, `Calendrical.day_periods/2` and `Calendrical.month_patterns/2` work the same way. Each takes a calendar module and returns `{:ok, data}`; the CLDR calendar type the data is read from is the calendar's own. A CLDR calendar type such as `:gregorian`, which the backend functions took, is not a calendar and returns `{:error, %Calendrical.InvalidCalendarModuleError{}}`.
 
+The week data functions `Calendrical.first_day_for_locale/1`, `min_days_for_locale/1`, `first_day_for_territory/1`, `min_days_for_territory/1`, `weekend/1` and `weekdays/1` return `{:ok, value}` from 2.6, as `Localize.Calendar`'s functions of the same names do, where 1.x and 2.0 to 2.5 returned the bare value. A locale's first day follows TR35, so `-u-fw-` and `-u-rg-` are honoured:
+
+```elixir
+iex> Calendrical.weekend(:SA)
+{:ok, [5, 6]}
+iex> Calendrical.first_day_for_locale("en-u-fw-mon")
+{:ok, 1}
+```
+
 ### Calendar creation
 
 ```elixir

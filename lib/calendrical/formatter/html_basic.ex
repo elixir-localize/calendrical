@@ -23,8 +23,9 @@ defmodule Calendrical.Formatter.HTML.Basic do
   def format_month(formatted_weeks, year, month, options) do
     %Options{caption: caption, id: id, class: class} = options
 
-    with caption when is_binary(caption) <- caption || caption(year, month, options) do
-      month_html(caption, id, class, day_names(options), formatted_weeks)
+    with caption when is_binary(caption) <- caption || caption(year, month, options),
+         {:ok, day_names} <- day_names(options) do
+      month_html(caption, id, class, day_names, formatted_weeks)
     end
   end
 
@@ -89,12 +90,16 @@ defmodule Calendrical.Formatter.HTML.Basic do
 
   def day_names(options) do
     %Options{territory: territory, day_names: day_names} = options
-    weekdays = Calendrical.weekdays(territory)
 
-    Enum.map(day_names, fn {day, name} ->
-      class = day_name_class(day in weekdays, @day_name_class)
-      day_html(name, class)
-    end)
+    with {:ok, weekdays} <- Calendrical.weekdays(territory) do
+      html =
+        Enum.map(day_names, fn {day, name} ->
+          class = day_name_class(day in weekdays, @day_name_class)
+          day_html(name, class)
+        end)
+
+      {:ok, html}
+    end
   end
 
   defp class_from_date(default, date, options) do
