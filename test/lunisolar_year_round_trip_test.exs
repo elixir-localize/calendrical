@@ -30,7 +30,7 @@ defmodule Calendrical.LunisolarYearRoundTripTest do
 
   test "the lunisolar Japanese calendar's year -10001 and its neighbours" do
     for year <- -10_003..-9_990 do
-      assert round_trips(Calendrical.LunarJapanese, year) == [], "year #{year}"
+      assert match?([], round_trips(Calendrical.LunarJapanese, year)), "year #{year}"
     end
 
     assert Calendrical.LunarJapanese.date_from_iso_days(
@@ -52,7 +52,7 @@ defmodule Calendrical.LunisolarYearRoundTripTest do
     years = Enum.concat([-10_001..-9_995, -9_990..9_990//389, 9_995..9_999])
 
     for calendar <- @calendars, year <- years do
-      assert round_trips(calendar, year) == [], "#{inspect(calendar)} year #{year}"
+      assert match?([], round_trips(calendar, year)), "#{inspect(calendar)} year #{year}"
     end
   end
 end

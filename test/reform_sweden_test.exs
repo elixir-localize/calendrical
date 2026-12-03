@@ -282,8 +282,11 @@ defmodule Calendrical.Reform.SwedenTest do
 
   # A range's dates by their fields, so one calendar's range can be compared
   # with another's.
-  defp labels(%Date.Range{first: first, last: last}),
-    do: {{first.year, first.month, first.day}, {last.year, last.month, last.day}}
+  defp labels(%Date.Range{first: first, last: last}) do
+    {{first.year, first.month, first.day}, {last.year, last.month, last.day}}
+  end
 
-  defp labels(other), do: other
+  defp labels(other) do
+    other
+  end
 end

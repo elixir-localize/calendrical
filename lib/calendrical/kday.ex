@@ -40,6 +40,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Kday.kday_on_or_before(~D[2016-02-29], 2)
@@ -58,21 +65,8 @@ defmodule Calendrical.Kday do
   @spec kday_on_or_before(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def kday_on_or_before(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> kday_on_or_before(k)
-    |> date_from_iso_days(calendar)
-  end
-
-  def kday_on_or_before(iso_days, k) when is_integer(iso_days) do
-    # The Reingold formula needs a zero-based weekday (Sunday = 0):
-    # when `iso_days - k` falls on a Sunday the subtraction must be
-    # zero, not seven. `Calendrical.iso_days_to_day_of_week/1`
-    # returns the documented 1..7 range, so compute the zero-based
-    # value directly.
-    iso_days - Integer.mod(iso_days - k + 6, 7)
+  def kday_on_or_before(date, k) do
+    kday(date, k, :kday_on_or_before, &on_or_before/2)
   end
 
   @doc """
@@ -92,6 +86,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Kday.kday_on_or_after(~D[2016-02-29], 2)
@@ -110,16 +111,8 @@ defmodule Calendrical.Kday do
   @spec kday_on_or_after(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def kday_on_or_after(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> kday_on_or_after(k)
-    |> date_from_iso_days(calendar)
-  end
-
-  def kday_on_or_after(iso_days, k) when is_integer(iso_days) do
-    kday_on_or_before(iso_days + 6, k)
+  def kday_on_or_after(date, k) do
+    kday(date, k, :kday_on_or_after, &on_or_after/2)
   end
 
   @doc """
@@ -139,6 +132,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Kday.kday_nearest(~D[2016-02-29], 2)
@@ -154,16 +154,8 @@ defmodule Calendrical.Kday do
   @spec kday_nearest(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def kday_nearest(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> kday_nearest(k)
-    |> date_from_iso_days(calendar)
-  end
-
-  def kday_nearest(iso_days, k) when is_integer(iso_days) do
-    kday_on_or_before(iso_days + 3, k)
+  def kday_nearest(date, k) do
+    kday(date, k, :kday_nearest, &nearest/2)
   end
 
   @doc """
@@ -183,6 +175,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Kday.kday_before(~D[2016-02-29], 2)
@@ -201,16 +200,8 @@ defmodule Calendrical.Kday do
   @spec kday_before(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def kday_before(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> kday_before(k)
-    |> date_from_iso_days(calendar)
-  end
-
-  def kday_before(iso_days, k) do
-    kday_on_or_before(iso_days - 1, k)
+  def kday_before(date, k) do
+    kday(date, k, :kday_before, &preceding/2)
   end
 
   @doc """
@@ -230,6 +221,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Kday.kday_after(~D[2016-02-29], 2)
@@ -248,16 +246,8 @@ defmodule Calendrical.Kday do
   @spec kday_after(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def kday_after(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> kday_after(k)
-    |> date_from_iso_days(calendar)
-  end
-
-  def kday_after(iso_days, k) do
-    kday_on_or_after(iso_days + 1, k)
+  def kday_after(date, k) do
+    kday(date, k, :kday_after, &following/2)
   end
 
   @doc """
@@ -280,6 +270,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, an `n` that is not an integer or a `k` that is
+    not 1 to 7, a `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       # Thanksgiving in the US
@@ -298,20 +295,12 @@ defmodule Calendrical.Kday do
   @spec nth_kday(Calendar.day() | Date.t(), integer(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def nth_kday(%{year: _, month: _, day: _, calendar: calendar} = date, n, k)
-      when k in 1..7 and is_integer(n) do
-    date
-    |> date_to_iso_days
-    |> nth_kday(n, k)
-    |> date_from_iso_days(calendar)
+  def nth_kday(date, n, k) when is_integer(n) do
+    kday(date, k, :nth_kday, &nth(&1, n, &2))
   end
 
-  def nth_kday(gregorian_days, n, k) when is_integer(gregorian_days) and n > 0 do
-    kday_on_or_after(gregorian_days, k) + weeks_to_days(n - 1)
-  end
-
-  def nth_kday(gregorian_days, n, k) when is_integer(gregorian_days) do
-    kday_on_or_before(gregorian_days, k) + weeks_to_days(n + 1)
+  def nth_kday(_date, n, _k) do
+    {:error, invalid_argument(:nth_kday, 3, :n, n)}
   end
 
   @doc """
@@ -331,6 +320,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       # US election day
@@ -345,16 +341,8 @@ defmodule Calendrical.Kday do
   @spec first_kday(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def first_kday(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> first_kday(k)
-    |> date_from_iso_days(calendar)
-  end
-
-  def first_kday(iso_days, k) do
-    nth_kday(iso_days, 1, k)
+  def first_kday(date, k) do
+    kday(date, k, :first_kday, &first/2)
   end
 
   @doc """
@@ -374,6 +362,13 @@ defmodule Calendrical.Kday do
   * A `t:Calendar.date/0` in the calendar of the date provided as
     an argument.
 
+  * An integer number of ISO days when `date` is a number of ISO days.
+
+  * `{:error, exception}` for a date its calendar does not have, a
+    `Calendrical.InvalidDateError`, or for a `date` that is neither a
+    date nor an integer, or a `k` that is not 1 to 7, a
+    `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       # Memorial Day in the US
@@ -384,15 +379,87 @@ defmodule Calendrical.Kday do
   @spec last_kday(Calendar.day() | Date.t(), Calendrical.day_of_week()) ::
           kday_result()
 
-  def last_kday(%{year: _, month: _, day: _, calendar: calendar} = date, k)
-      when k in 1..7 do
-    date
-    |> date_to_iso_days
-    |> last_kday(k)
-    |> date_from_iso_days(calendar)
+  def last_kday(date, k) do
+    kday(date, k, :last_kday, &last/2)
   end
 
-  def last_kday(iso_days, k) do
-    nth_kday(iso_days, -1, k)
+  # A k-day of a date, in the date's calendar, or of a number of ISO days,
+  # as a number of ISO days; an error for anything else.
+  defp kday(%{year: _, month: _, day: _, calendar: calendar} = date, k, _function, kday)
+       when k in 1..7 do
+    with iso_days when is_integer(iso_days) <- date_to_iso_days(date) do
+      iso_days
+      |> kday.(k)
+      |> date_from_iso_days(calendar)
+    end
+  end
+
+  defp kday(iso_days, k, _function, kday) when is_integer(iso_days) and k in 1..7 do
+    kday.(iso_days, k)
+  end
+
+  defp kday(date, k, function, _kday) when k in 1..7 do
+    {:error, invalid_argument(function, arity(function), :date, date)}
+  end
+
+  defp kday(_date, k, function, _kday) do
+    {:error, invalid_argument(function, arity(function), :k, k)}
+  end
+
+  defp arity(:nth_kday) do
+    3
+  end
+
+  defp arity(_function) do
+    2
+  end
+
+  defp invalid_argument(function, arity, argument, value) do
+    Calendrical.InvalidArgumentError.exception(
+      function: {__MODULE__, function, arity},
+      argument: argument,
+      value: value
+    )
+  end
+
+  defp on_or_before(iso_days, k) do
+    # The Reingold formula needs a zero-based weekday (Sunday = 0):
+    # when `iso_days - k` falls on a Sunday the subtraction must be
+    # zero, not seven. `Calendrical.iso_days_to_day_of_week/1`
+    # returns the documented 1..7 range, so compute the zero-based
+    # value directly.
+    iso_days - Integer.mod(iso_days - k + 6, 7)
+  end
+
+  defp on_or_after(iso_days, k) do
+    on_or_before(iso_days + 6, k)
+  end
+
+  defp nearest(iso_days, k) do
+    on_or_before(iso_days + 3, k)
+  end
+
+  defp preceding(iso_days, k) do
+    on_or_before(iso_days - 1, k)
+  end
+
+  defp following(iso_days, k) do
+    on_or_after(iso_days + 1, k)
+  end
+
+  defp nth(iso_days, n, k) when n > 0 do
+    on_or_after(iso_days, k) + weeks_to_days(n - 1)
+  end
+
+  defp nth(iso_days, n, k) do
+    on_or_before(iso_days, k) + weeks_to_days(n + 1)
+  end
+
+  defp first(iso_days, k) do
+    nth(iso_days, 1, k)
+  end
+
+  defp last(iso_days, k) do
+    nth(iso_days, -1, k)
   end
 end

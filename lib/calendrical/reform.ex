@@ -301,9 +301,11 @@ defmodule Calendrical.Reform do
   end
 
   defp normalize_territory(territory) when is_atom(territory) do
-    if territory in @known_territories,
-      do: {:ok, territory},
-      else: unknown_reform(territory)
+    if territory in @known_territories do
+      {:ok, territory}
+    else
+      unknown_reform(territory)
+    end
   end
 
   defp normalize_territory(territory) when is_binary(territory) do
@@ -313,7 +315,9 @@ defmodule Calendrical.Reform do
     end
   end
 
-  defp normalize_territory(territory), do: unknown_reform(territory)
+  defp normalize_territory(territory) do
+    unknown_reform(territory)
+  end
 
   defp unknown_reform(territory) do
     {:error, Calendrical.UnknownReformError.exception(territory: territory)}

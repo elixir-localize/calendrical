@@ -44,10 +44,13 @@ defmodule Calendrical.Calendar.Lunisolar do
   * `new/3` and `days_in_month/2` return
     `{:error, %Calendrical.UnsupportedDateRangeError{}}`.
 
+  * `gregorian_date_for_lunar/3` returns
+    `{:error, %Calendrical.UnsupportedDateRangeError{}}` for a Gregorian
+    year outside -20,000 to 20,000, and `gregorian_date_for_lunar!/3`
+    raises it.
+
   * `date_to_iso_days/3`, `date_from_iso_days/1`, `leap_year?/1`,
-    `leap_month/1`, `leap_month?/2`, `months_in_year/1` and, for a
-    Gregorian year outside -20,000 to
-    20,000, `gregorian_date_for_lunar/3` raise
+    `leap_month/1`, `leap_month?/2` and `months_in_year/1` raise
     `Calendrical.UnsupportedDateRangeError`, as the sighting Islamic
     calendars do beyond the years Astro answers for.
 
@@ -58,7 +61,9 @@ defmodule Calendrical.Calendar.Lunisolar do
           epoch: ~D[-2636-02-15],
           location: &__MODULE__.location/1
 
-        def location(_iso_days), do: {39.9, 116.4, 44, 8 / 24}
+        def location(_iso_days) do
+          {39.9, 116.4, 44, 8 / 24}
+        end
       end
 
   ### Astro must be started
@@ -118,6 +123,7 @@ defmodule Calendrical.Calendar.Lunisolar do
       end,
       traditional_dates(),
       gregorian_dates(),
+      new_years(),
       cycles(),
       kernel(),
       checks(),
@@ -158,8 +164,9 @@ defmodule Calendrical.Calendar.Lunisolar do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.new(today.year, 1, 31)
 
       """
-      def new(year, _lunar_month, _day) when is_integer(year) and year not in @supported_years,
-        do: {:error, out_of_range(year)}
+      def new(year, _lunar_month, _day) when is_integer(year) and year not in @supported_years do
+        {:error, out_of_range(year)}
+      end
 
       def new(year, lunar_month, day) do
         # The engine is not told the calendar, so its error names this one.
@@ -168,7 +175,7 @@ defmodule Calendrical.Calendar.Lunisolar do
             {:ok, struct!(Date, year: year, month: month, day: day, calendar: __MODULE__)}
 
           {:error, exception} ->
-            {:error, %{exception | calendar: __MODULE__}}
+            {:error, Calendrical.exception_with(exception, calendar: __MODULE__)}
         end
       end
 
@@ -208,8 +215,8 @@ defmodule Calendrical.Calendar.Lunisolar do
     end
   end
 
-  # Whether a month is the leap month, the Gregorian date of a lunar date
-  # and the new year of a Gregorian year.
+  # Whether a month is the leap month, and the Gregorian date of a lunar
+  # date.
   defp gregorian_dates do
     quote location: :keep do
       @doc """
@@ -240,7 +247,9 @@ defmodule Calendrical.Calendar.Lunisolar do
         Lunisolar.leap_month?(supported_year!(year), month, epoch(), @location)
       end
 
-      def leap_month?(_not_a_year, _month), do: false
+      def leap_month?(_not_a_year, _month) do
+        false
+      end
 
       @doc """
       Returns the Gregorian date of a traditional lunar month and day in
@@ -256,38 +265,87 @@ defmodule Calendrical.Calendar.Lunisolar do
 
       ### Returns
 
-      * A `t:Date.t/0` in `Calendar.ISO`.
+      * `{:ok, date}` where `date` is a `t:Date.t/0` in `Calendar.ISO`, or
 
-      Raises `Calendrical.InvalidDateError` when the lunar year has no such
-      month, or the month no such day, and
-      `Calendrical.UnsupportedDateRangeError` for a Gregorian year outside
-      -20,000 to 20,000.
+      * `{:error, exception}`: a `Calendrical.InvalidDateError` when the
+        lunar year has no such month, or the month no such day, a
+        `Calendrical.UnsupportedDateRangeError` for a Gregorian year
+        outside -20,000 to 20,000, or a `Calendrical.InvalidArgumentError`
+        for a `gregorian_year` that is not an integer.
 
       ### Examples
 
-          iex> %Date{calendar: Calendar.ISO, year: 2024} = #{inspect(__MODULE__)}.gregorian_date_for_lunar(2024, 1, 1)
+          iex> {:ok, %Date{calendar: Calendar.ISO, year: 2024}} = #{inspect(__MODULE__)}.gregorian_date_for_lunar(2024, 1, 1)
 
-          iex> #{inspect(__MODULE__)}.gregorian_date_for_lunar(2024, 1, 40)
-          ** (Calendrical.InvalidDateError) [gregorian_year: 2024, lunar_month: 1, lunar_day: 40] is not a date
+          iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.gregorian_date_for_lunar(2024, 1, 40)
 
       """
       def gregorian_date_for_lunar(gregorian_year, _lunar_month, _lunar_day)
-          when is_integer(gregorian_year) and gregorian_year not in @supported_gregorian_years,
-          do: raise(out_of_range(gregorian_year))
-
-      def gregorian_date_for_lunar(gregorian_year, lunar_month, lunar_day) do
-        {year, month, day} =
-          Lunisolar.gregorian_date_for_lunar(
-            gregorian_year,
-            lunar_month,
-            lunar_day,
-            epoch(),
-            @location
-          )
-
-        Date.new!(year, month, day)
+          when is_integer(gregorian_year) and gregorian_year not in @supported_gregorian_years do
+        {:error, out_of_range(gregorian_year)}
       end
 
+      def gregorian_date_for_lunar(gregorian_year, lunar_month, lunar_day)
+          when is_integer(gregorian_year) do
+        with {:ok, {year, month, day}} <-
+               Lunisolar.gregorian_date_for_lunar(
+                 gregorian_year,
+                 lunar_month,
+                 lunar_day,
+                 epoch(),
+                 @location
+               ) do
+          Date.new(year, month, day)
+        end
+      end
+
+      def gregorian_date_for_lunar(gregorian_year, _lunar_month, _lunar_day) do
+        {:error,
+         Calendrical.InvalidArgumentError.exception(
+           function: {__MODULE__, :gregorian_date_for_lunar, 3},
+           argument: :gregorian_year,
+           value: gregorian_year
+         )}
+      end
+
+      @doc """
+      Returns the Gregorian date of a traditional lunar month and day in
+      the lunar year that begins in a Gregorian year, as
+      `gregorian_date_for_lunar/3` does, or raises.
+
+      ### Arguments
+
+      * `gregorian_year` is a Gregorian year.
+
+      * `lunar_month` is a traditional month, 1 to 12, or `{month, :leap}`.
+
+      * `lunar_day` is a day of the month.
+
+      ### Returns
+
+      * A `t:Date.t/0` in `Calendar.ISO`.
+
+      Raises the exception `gregorian_date_for_lunar/3` returns.
+
+      ### Examples
+
+          iex> %Date{calendar: Calendar.ISO, year: 2024} = #{inspect(__MODULE__)}.gregorian_date_for_lunar!(2024, 1, 1)
+
+          iex> #{inspect(__MODULE__)}.gregorian_date_for_lunar!(2024, 1, 40)
+          ** (Calendrical.InvalidDateError) [gregorian_year: 2024, lunar_month: 1, lunar_day: 40] is not a date
+
+      """
+      def gregorian_date_for_lunar!(gregorian_year, lunar_month, lunar_day) do
+        Calendrical.Calendar.Lunisolar.unwrap!(
+          gregorian_date_for_lunar(gregorian_year, lunar_month, lunar_day)
+        )
+      end
+    end
+  end
+
+  # The Gregorian date of the new year of a Gregorian year.
+  defp new_years do
+    quote location: :keep do
       @doc """
       Returns the Gregorian date of the new year that begins the lunar
       year of a Gregorian year.
@@ -298,7 +356,9 @@ defmodule Calendrical.Calendar.Lunisolar do
 
       ### Returns
 
-      * A `t:Date.t/0` in `Calendar.ISO`.
+      * `{:ok, date}` where `date` is a `t:Date.t/0` in `Calendar.ISO`, or
+
+      * `{:error, exception}` as `gregorian_date_for_lunar/3` returns.
 
       ### Examples
 
@@ -308,6 +368,32 @@ defmodule Calendrical.Calendar.Lunisolar do
       """
       def new_year_for_gregorian_year(gregorian_year) do
         gregorian_date_for_lunar(gregorian_year, 1, 1)
+      end
+
+      @doc """
+      Returns the Gregorian date of the new year that begins the lunar
+      year of a Gregorian year, as `new_year_for_gregorian_year/1` does,
+      or raises.
+
+      ### Arguments
+
+      * `gregorian_year` is a Gregorian year.
+
+      ### Returns
+
+      * A `t:Date.t/0` in `Calendar.ISO`.
+
+      Raises the exception `gregorian_date_for_lunar/3` returns.
+
+      ### Examples
+
+          iex> {:ok, date} = #{inspect(__MODULE__)}.new_year_for_gregorian_year(2024)
+          iex> #{inspect(__MODULE__)}.new_year_for_gregorian_year!(2024) == date
+          true
+
+      """
+      def new_year_for_gregorian_year!(gregorian_year) do
+        Calendrical.Calendar.Lunisolar.unwrap!(new_year_for_gregorian_year(gregorian_year))
       end
     end
   end
@@ -449,7 +535,9 @@ defmodule Calendrical.Calendar.Lunisolar do
         Lunisolar.leap_month(supported_year!(year), epoch(), @location)
       end
 
-      def leap_month(_not_a_year), do: nil
+      def leap_month(_not_a_year) do
+        nil
+      end
 
       @doc false
       @impl true
@@ -507,8 +595,10 @@ defmodule Calendrical.Calendar.Lunisolar do
 
       """
       @impl true
-      def valid_date?(year, _month, _day) when is_integer(year) and year not in @supported_years,
-        do: false
+      def valid_date?(year, _month, _day)
+          when is_integer(year) and year not in @supported_years do
+        false
+      end
 
       def valid_date?(year, month, day) do
         Lunisolar.valid_date?(year, month, day, epoch(), @location)
@@ -586,8 +676,9 @@ defmodule Calendrical.Calendar.Lunisolar do
         Calendrical.Base.Common.diff(__MODULE__, from, to, date_part, &months_between/3)
       end
 
-      defp months_between(_calendar, from, to),
-        do: Lunisolar.months_between(from, to, epoch(), @location)
+      defp months_between(_calendar, from, to) do
+        Lunisolar.months_between(from, to, epoch(), @location)
+      end
     end
   end
 
@@ -596,10 +687,13 @@ defmodule Calendrical.Calendar.Lunisolar do
     quote location: :keep do
       # A year outside the supported years is refused before any new moon
       # is sought (see "Supported years").
-      defp supported_year!(year) when is_integer(year) and year not in @supported_years,
-        do: raise(out_of_range(year))
+      defp supported_year!(year) when is_integer(year) and year not in @supported_years do
+        raise(out_of_range(year))
+      end
 
-      defp supported_year!(year), do: year
+      defp supported_year!(year) do
+        year
+      end
 
       defp out_of_range(value) do
         Calendrical.UnsupportedDateRangeError.exception(
@@ -675,10 +769,11 @@ defmodule Calendrical.Calendar.Lunisolar do
       # A year outside the supported years names no date, as any other
       # figures that name none.
       def date_from_written_date(year, _lunar_month, _day)
-          when is_integer(year) and year not in @supported_years,
-          # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
-          # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
-          do: {:error, :invalid_date}
+          when is_integer(year) and year not in @supported_years do
+        # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
+        # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
+        {:error, :invalid_date}
+      end
 
       def date_from_written_date(year, lunar_month, day) do
         Calendrical.Base.Written.date_from_lunisolar_written_date(
@@ -689,6 +784,17 @@ defmodule Calendrical.Calendar.Lunisolar do
         )
       end
     end
+  end
+
+  @doc false
+  # The value of a function that returns `{:ok, value}`, or its exception
+  # raised: the body of each `!` function a lunisolar calendar has.
+  def unwrap!({:ok, value}) do
+    value
+  end
+
+  def unwrap!({:error, exception}) do
+    raise exception
   end
 
   @doc false

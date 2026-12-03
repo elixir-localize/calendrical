@@ -33,7 +33,11 @@ defmodule Calendrical.Islamic.Tabular do
   """
   @spec days_in_month(integer(), 1..12) :: 29..30
   def days_in_month(year, 12) do
-    if leap_year?(year), do: 30, else: 29
+    if leap_year?(year) do
+      30
+    else
+      29
+    end
   end
 
   def days_in_month(_year, month) when month in [1, 3, 5, 7, 9, 11] do

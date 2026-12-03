@@ -78,7 +78,7 @@ defmodule Calendrical.CalendarContract.Test do
               not calendar.valid_date?(year, month, day),
               do: {year, month, day}
 
-        assert impossible != []
+        assert [_ | _] = impossible
 
         for {year, month, day} <- impossible ++ [{date.year, "1", 1}, {date.year, 1, :""}],
             {callback, extra} <- @date_callbacks,
@@ -159,8 +159,8 @@ defmodule Calendrical.CalendarContract.Test do
         spans = calendar.named_month(date.year, named)
 
         assert Calendrical.named_month(date.year, named, calendar) == spans
-        assert calendar.named_month(date.year, 99) == []
-        assert calendar.named_month(nil, named) == []
+        assert [] = calendar.named_month(date.year, 99)
+        assert [] = calendar.named_month(nil, named)
 
         assert Enum.any?(spans, &(date in &1)), inspect(spans)
       end
@@ -174,8 +174,8 @@ defmodule Calendrical.CalendarContract.Test do
 
         assert date.day in days
         assert Enum.all?(days, &calendar.valid_date?(date.year, date.month, &1))
-        assert calendar.month_numbers(nil) == []
-        assert calendar.day_numbers(date.year, 0) == []
+        assert [] = calendar.month_numbers(nil)
+        assert [] = calendar.day_numbers(date.year, 0)
 
         if calendar.calendar_base() == :month do
           assert date.month in months
@@ -268,7 +268,13 @@ defmodule Calendrical.CalendarContract.Test do
       test "diff/3 counts back what shift/6 adds", %{date: date} do
         calendar = unquote(calendar)
         from = {date.year, date.month, date.day}
-        counts = if calendar in @sighting_calendars, do: [0, 1], else: [0, 1, 13]
+
+        counts =
+          if calendar in @sighting_calendars do
+            [0, 1]
+          else
+            [0, 1, 13]
+          end
 
         for date_part <- [:years, :quarters, :months, :weeks, :days], count <- counts do
           to = calendar.shift(date.year, date.month, date.day, date_part, count, clamp: true)

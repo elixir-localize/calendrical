@@ -232,6 +232,9 @@ defmodule Calendrical.Persian do
   * `{:error, %Calendrical.UnsupportedDateRangeError{}}` if `year` is
     more than 50,000 years from 2000, beyond the years Astro answers for.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Persian.new_year_gregorian(2025)
@@ -258,6 +261,15 @@ defmodule Calendrical.Persian do
     end
   end
 
+  def new_year_gregorian(year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :new_year_gregorian, 1},
+       argument: :year,
+       value: year
+     )}
+  end
+
   @doc """
   Returns the Gregorian `Date` of the last day of the Persian year
   that begins in the given Gregorian `year`.
@@ -274,6 +286,9 @@ defmodule Calendrical.Persian do
   * `{:error, %Calendrical.UnsupportedDateRangeError{}}` if `year + 1` is
     more than 50,000 years from 2000.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Persian.year_end_gregorian(2025)
@@ -281,10 +296,19 @@ defmodule Calendrical.Persian do
 
   """
   @spec year_end_gregorian(Calendar.year()) :: {:ok, Date.t()} | {:error, Exception.t()}
-  def year_end_gregorian(year) do
+  def year_end_gregorian(year) when is_integer(year) do
     with {:ok, new_year} <- new_year_gregorian(year + 1) do
       {:ok, Date.add(new_year, -1)}
     end
+  end
+
+  def year_end_gregorian(year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :year_end_gregorian, 1},
+       argument: :year,
+       value: year
+     )}
   end
 
   defp midday_in_tehran(date, year) do
@@ -310,16 +334,28 @@ defmodule Calendrical.Persian do
     corresponding to the most recent Persian new year on or before
     the supplied date.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Persian.new_year_on_or_before(739_400)
       739330
 
   """
-  @spec new_year_on_or_before(integer()) :: integer()
+  @spec new_year_on_or_before(integer()) :: integer() | {:error, Exception.t()}
   def new_year_on_or_before(iso_days) when is_integer(iso_days) do
     {_year, new_year} = year_and_new_year(iso_days)
     new_year
+  end
+
+  def new_year_on_or_before(iso_days) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :new_year_on_or_before, 1},
+       argument: :iso_days,
+       value: iso_days
+     )}
   end
 
   # The Persian year `iso_days` falls in, and the ISO day it begins on. The

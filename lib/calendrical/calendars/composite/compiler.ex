@@ -185,7 +185,9 @@ defmodule Calendrical.Composite.Compiler do
         end
       end
 
-      defp segment_for_date(year, _month, _day) when year <= @base_last_year, do: 0
+      defp segment_for_date(year, _month, _day) when year <= @base_last_year do
+        0
+      end
 
       defp segment_for_date(year, month, day) do
         Calendrical.Composite.Label.segment(@segments, 0, year, month, day)
@@ -194,10 +196,14 @@ defmodule Calendrical.Composite.Compiler do
       # The place among `@segments` of the segment a day is in.
       for {{iso_days, _y, _m, _d, _calendar}, index} <-
             config |> Enum.with_index() |> Enum.drop(1) |> Enum.reverse() do
-        defp segment_index(iso_days) when iso_days >= unquote(iso_days), do: unquote(index)
+        defp segment_index(iso_days) when iso_days >= unquote(iso_days) do
+          unquote(index)
+        end
       end
 
-      defp segment_index(_iso_days), do: 0
+      defp segment_index(_iso_days) do
+        0
+      end
 
       @doc """
       Identify the base calendar for a given date.
@@ -242,10 +248,11 @@ defmodule Calendrical.Composite.Compiler do
 
       ### Returns
 
-      * The member calendar module in effect on the date.
+      * The member calendar module in effect on the date, or
 
-      * Raises if a date of another calendar cannot be converted to
-        this calendar.
+      * `{:error, exception}` for a date that cannot be read, as
+        `Calendrical.date_to_iso_days/1` returns it, or for a value that
+        is not a date, a `Calendrical.InvalidArgumentError`.
 
       ### Examples
 
@@ -262,10 +269,19 @@ defmodule Calendrical.Composite.Compiler do
         calendar_for_date(year, month, day)
       end
 
-      def calendar_for_date(%{year: _, month: _, day: _, calendar: _} = date) do
-        date
-        |> Date.convert!(__MODULE__)
-        |> calendar_for_date()
+      def calendar_for_date(%{} = date) do
+        with iso_days when is_integer(iso_days) <- Calendrical.date_to_iso_days(date) do
+          calendar_for_iso_days(iso_days)
+        end
+      end
+
+      def calendar_for_date(date) do
+        {:error,
+         Calendrical.InvalidArgumentError.exception(
+           function: {__MODULE__, :calendar_for_date, 1},
+           argument: :date,
+           value: date
+         )}
       end
 
       @doc """
@@ -331,7 +347,9 @@ defmodule Calendrical.Composite.Compiler do
           segment_index(calendar.date_to_iso_days(year, month, day)) == index
       end
 
-      def valid_date?(_year, _month, _day), do: false
+      def valid_date?(_year, _month, _day) do
+        false
+      end
 
       defp member_cardinal_month(calendar, {month, :leap}) when is_integer(month) do
         {calendar.cardinal_month(month), :leap}
@@ -341,7 +359,9 @@ defmodule Calendrical.Composite.Compiler do
         calendar.cardinal_month(month)
       end
 
-      defp member_cardinal_month(_calendar, other), do: other
+      defp member_cardinal_month(_calendar, other) do
+        other
+      end
 
       @doc """
       Calculates the year and era from the given `year`, `month`,
@@ -537,9 +557,11 @@ defmodule Calendrical.Composite.Compiler do
           {:ok, {member_year, member_month, member_day}} ->
             iso_days = member.date_to_iso_days(member_year, member_month, member_day)
 
-            if calendar_for_iso_days(iso_days) == member,
-              do: {:ok, date_from_iso_days(iso_days)},
-              else: nil
+            if calendar_for_iso_days(iso_days) == member do
+              {:ok, date_from_iso_days(iso_days)}
+            else
+              nil
+            end
 
           {:error, :invalid_date} ->
             nil
@@ -566,22 +588,37 @@ defmodule Calendrical.Composite.Compiler do
       end
 
       defp segment_year_bounds(%{first_year: first_year}, year)
-           when is_integer(first_year) and year < first_year,
-           do: []
+           when is_integer(first_year) and year < first_year do
+        []
+      end
 
       defp segment_year_bounds(%{last_year: last_year}, year)
-           when is_integer(last_year) and year > last_year,
-           do: []
+           when is_integer(last_year) and year > last_year do
+        []
+      end
 
       defp segment_year_bounds(%{calendar: calendar, first: first, last: last}, year) do
         case calendar.year(year) do
           %Date.Range{first_in_iso_days: year_first, last_in_iso_days: year_last} ->
-            year_first = if first, do: max(year_first, first), else: year_first
-            year_last = if last, do: min(year_last, last), else: year_last
+            year_first =
+              if first do
+                max(year_first, first)
+              else
+                year_first
+              end
 
-            if year_first <= year_last and dated?(calendar, year_last),
-              do: [{year_first, year_last}],
-              else: []
+            year_last =
+              if last do
+                min(year_last, last)
+              else
+                year_last
+              end
+
+            if year_first <= year_last and dated?(calendar, year_last) do
+              [{year_first, year_last}]
+            else
+              []
+            end
 
           _no_such_year ->
             []
@@ -668,10 +705,13 @@ defmodule Calendrical.Composite.Compiler do
              {:error, %Calendrical.UnsupportedDateRangeError{} = error},
              _year,
              _month
-           ),
-           do: {:error, %{error | calendar: __MODULE__}}
+           ) do
+        {:error, Calendrical.exception_with(error, calendar: __MODULE__)}
+      end
 
-      defp member_no_days(_member_answer, year, month), do: no_such_month(year, month)
+      defp member_no_days(_member_answer, year, month) do
+        no_such_month(year, month)
+      end
 
       defp no_such_month(year, month) do
         {:error,
@@ -733,15 +773,21 @@ defmodule Calendrical.Composite.Compiler do
 
       # The member calendars that label some day of `year`.
       defp year_calendars(year) do
-        for segment <- @segments, segment_year_bounds(segment, year) != [], do: segment.calendar
+        for segment <- @segments, match?([_ | _], segment_year_bounds(segment, year)) do
+          segment.calendar
+        end
       end
 
-      defp last_month_with_days(0, _year), do: 0
+      defp last_month_with_days(0, _year) do
+        0
+      end
 
       defp last_month_with_days(month, year) do
-        if days_carried(year, month) > 0,
-          do: month,
-          else: last_month_with_days(month - 1, year)
+        if days_carried(year, month) > 0 do
+          month
+        else
+          last_month_with_days(month - 1, year)
+        end
       end
 
       defp first_day_of_month(year, month) do
@@ -756,7 +802,9 @@ defmodule Calendrical.Composite.Compiler do
       # counted one by one. A runtime test rather than a guard, since a
       # composite of its base calendar alone has none and a guard over an
       # empty list never succeeds.
-      defp transition_month?(year, month), do: Enum.member?(@transition_months, {year, month})
+      defp transition_month?(year, month) do
+        Enum.member?(@transition_months, {year, month})
+      end
 
       # The last day of the run of days labelled `year` and `month` that
       # starts at `iso_days`: the month's last day, unless the month is
@@ -772,9 +820,11 @@ defmodule Calendrical.Composite.Compiler do
       end
 
       defp follow_month(iso_days, year, month) do
-        if month_run?(iso_days + 1, year, month),
-          do: follow_month(iso_days + 1, year, month),
-          else: iso_days
+        if month_run?(iso_days + 1, year, month) do
+          follow_month(iso_days + 1, year, month)
+        else
+          iso_days
+        end
       end
 
       defp month_run?(iso_days, year, month) do
@@ -910,15 +960,19 @@ defmodule Calendrical.Composite.Compiler do
       def date_from_iso_days(iso_days) do
         date = calendar_for_iso_days(iso_days).date_from_iso_days(iso_days)
 
-        if near_change?(iso_days),
-          do: own_date(date, iso_days),
-          else: date
+        if near_change?(iso_days) do
+          own_date(date, iso_days)
+        else
+          date
+        end
       end
 
       defp own_date({year, month, day} = date, iso_days) do
-        if date_to_iso_days(year, month, day) == iso_days,
-          do: date,
-          else: date_from_iso_days(iso_days + 1)
+        if date_to_iso_days(year, month, day) == iso_days do
+          date
+        else
+          date_from_iso_days(iso_days + 1)
+        end
       end
 
       defp near_change?(iso_days) do
@@ -1102,7 +1156,9 @@ defmodule Calendrical.Composite.Compiler do
       # calendar. A walk that passes a segment's last month continues in
       # the next segment's first, and the two are one month when they
       # carry the same label (England's September 1752).
-      defp walk_months(index, civil_month, 0), do: {index, civil_month}
+      defp walk_months(index, civil_month, 0) do
+        {index, civil_month}
+      end
 
       defp walk_months(index, civil_month, months) when months > 0 do
         %{civil: civil, last_month: last} = Enum.at(@segments, index)
@@ -1113,7 +1169,14 @@ defmodule Calendrical.Composite.Compiler do
         else
           used = months_between(civil, civil_month, last, 0, months)
           %{first_month: next} = Enum.at(@segments, index + 1)
-          step = if next == last, do: 0, else: 1
+
+          step =
+            if next == last do
+              0
+            else
+              1
+            end
+
           walk_months(index + 1, next, months - used - step)
         end
       end
@@ -1127,7 +1190,14 @@ defmodule Calendrical.Composite.Compiler do
         else
           used = months_between(civil, first, civil_month, 0, -months)
           %{last_month: previous} = Enum.at(@segments, index - 1)
-          step = if previous == first, do: 0, else: 1
+
+          step =
+            if previous == first do
+              0
+            else
+              1
+            end
+
           walk_months(index - 1, previous, months + used + step)
         end
       end
@@ -1139,14 +1209,18 @@ defmodule Calendrical.Composite.Compiler do
 
       # The number of months from one civil month to a later one, no more
       # than `high`.
-      defp months_between(_civil, _from, _to, low, high) when low >= high, do: low
+      defp months_between(_civil, _from, _to, low, high) when low >= high do
+        low
+      end
 
       defp months_between(civil, from, to, low, high) do
         middle = div(low + high, 2)
 
-        if civil_plus(civil, from, middle) < to,
-          do: months_between(civil, from, to, middle + 1, high),
-          else: months_between(civil, from, to, low, middle)
+        if civil_plus(civil, from, middle) < to do
+          months_between(civil, from, to, middle + 1, high)
+        else
+          months_between(civil, from, to, low, middle)
+        end
       end
 
       # The day of a civil month, in ISO days: in the segment the walk
@@ -1198,17 +1272,24 @@ defmodule Calendrical.Composite.Compiler do
       # The neighbouring segment, as a list, where the month is at this
       # segment's edge and the neighbour labels its own edge month the same.
       defp shared_neighbour(true, %{} = neighbour, edge, civil_month) do
-        if Map.fetch!(neighbour, edge) == civil_month, do: [neighbour], else: []
+        if Map.fetch!(neighbour, edge) == civil_month do
+          [neighbour]
+        else
+          []
+        end
       end
 
-      defp shared_neighbour(_at_edge?, _neighbour, _edge, _civil_month), do: []
+      defp shared_neighbour(_at_edge?, _neighbour, _edge, _civil_month) do
+        []
+      end
 
       defp civil_day(segments, {civil_year, civil_month}, day) do
         Enum.find_value(segments, fn %{calendar: calendar} = segment ->
           {year, month, day} = from_civil(segment, civil_year, civil_month, day)
 
-          if calendar_for_date(year, month, day) == calendar and valid_date?(year, month, day),
-            do: calendar.date_to_iso_days(year, month, day)
+          if calendar_for_date(year, month, day) == calendar and valid_date?(year, month, day) do
+            calendar.date_to_iso_days(year, month, day)
+          end
         end)
       end
 
@@ -1216,13 +1297,17 @@ defmodule Calendrical.Composite.Compiler do
       # variant, walked in Julian months — has its date given as the
       # Julian date it is, and read back from one. Any other member is its
       # own civil calendar.
-      defp to_civil(%{civil: civil, calendar: civil}, year, month, day), do: {year, month, day}
+      defp to_civil(%{civil: civil, calendar: civil}, year, month, day) do
+        {year, month, day}
+      end
 
       defp to_civil(%{civil: civil, calendar: calendar}, year, month, day) do
         civil.date_from_iso_days(calendar.date_to_iso_days(year, month, day))
       end
 
-      defp from_civil(%{civil: civil, calendar: civil}, year, month, day), do: {year, month, day}
+      defp from_civil(%{civil: civil, calendar: civil}, year, month, day) do
+        {year, month, day}
+      end
 
       defp from_civil(%{calendar: calendar}, year, month, day) do
         calendar.date_from_base_date(year, month, day)

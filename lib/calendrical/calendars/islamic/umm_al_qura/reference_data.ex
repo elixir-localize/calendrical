@@ -358,6 +358,9 @@ defmodule Calendrical.Islamic.UmmAlQura.ReferenceData do
     * `:gregorian` is the `t:Calendar.date/0` of the 1st day of that
       Hijri month.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not a list of integers.
+
   The sequence starts at 1 Muharram #{@hijri_start_year} AH
   (#{@hijri_start_date}) and covers approximately 145 years.
 
@@ -368,10 +371,25 @@ defmodule Calendrical.Islamic.UmmAlQura.ReferenceData do
       %{hijri_year: 1356, hijri_month: 1, gregorian: ~D[1937-03-14]}
 
   """
-  @spec umm_al_qura_dates(hijiri_list_of_days_since_epoch :: [pos_integer]) :: [
-          %{hijri_year: pos_integer(), hijri_month: 1..12, gregorian: Date.t()}
-        ]
-  def umm_al_qura_dates(hijiri_list_of_days_since_epoch \\ van_gent_data()) do
+  @spec umm_al_qura_dates(hijiri_list_of_days_since_epoch :: [pos_integer]) ::
+          [%{hijri_year: pos_integer(), hijri_month: 1..12, gregorian: Date.t()}]
+          | {:error, Exception.t()}
+  def umm_al_qura_dates(hijiri_list_of_days_since_epoch \\ van_gent_data())
+
+  def umm_al_qura_dates(hijiri_list_of_days_since_epoch)
+      when is_list(hijiri_list_of_days_since_epoch) do
+    if Enum.all?(hijiri_list_of_days_since_epoch, &is_integer/1) do
+      month_starts(hijiri_list_of_days_since_epoch)
+    else
+      invalid_days(hijiri_list_of_days_since_epoch)
+    end
+  end
+
+  def umm_al_qura_dates(hijiri_list_of_days_since_epoch) do
+    invalid_days(hijiri_list_of_days_since_epoch)
+  end
+
+  defp month_starts(hijiri_list_of_days_since_epoch) do
     dates =
       to_gregorian(hijiri_list_of_days_since_epoch, [@hijri_start_date])
       |> Enum.reverse()
@@ -383,6 +401,15 @@ defmodule Calendrical.Islamic.UmmAlQura.ReferenceData do
       hijri_month = rem(index, 12) + @hijri_start_month
       %{hijri_year: hijri_year, hijri_month: hijri_month, gregorian: date}
     end)
+  end
+
+  defp invalid_days(value) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :umm_al_qura_dates, 1},
+       argument: :hijiri_list_of_days_since_epoch,
+       value: value
+     )}
   end
 
   @doc """
@@ -440,7 +467,9 @@ defmodule Calendrical.Islamic.UmmAlQura.ReferenceData do
       [28607, 28636, 28665]
 
   """
-  def van_gent_data, do: @van_gent_data
+  def van_gent_data do
+    @van_gent_data
+  end
 
   @doc """
   Returns a table of days since epoch for Hijri months
@@ -464,7 +493,9 @@ defmodule Calendrical.Islamic.UmmAlQura.ReferenceData do
       [28607, 28636, 28665]
 
   """
-  def akmal_data, do: @akmal_data
+  def akmal_data do
+    @akmal_data
+  end
 
   defp to_gregorian([_last], acc) do
     acc

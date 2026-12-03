@@ -228,5 +228,7 @@ defmodule Calendrical.TimeZoneTest do
   # reads one, and its abbreviation is that same string, so `to_string/1`
   # writes the offset, then the abbreviation and the zone after it, the shape
   # `Calendar.ISO` gives every zone that is not UTC.
-  defp time_and_label(datetime), do: {to_string(datetime), datetime.zone_abbr}
+  defp time_and_label(datetime) do
+    {to_string(datetime), datetime.zone_abbr}
+  end
 end

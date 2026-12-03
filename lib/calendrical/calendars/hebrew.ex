@@ -178,6 +178,10 @@ defmodule Calendrical.Hebrew do
   * `{:error, %Calendrical.NoDuskError{}}` where the sun does not set, or
     nightfall does not occur, at the location on that day.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for a `datetime`
+    that is not a `t:DateTime.t/0` or `options` that are not a keyword
+    list.
+
   ### Examples
 
       # Morning in Jerusalem: still the civil-day date.
@@ -187,7 +191,9 @@ defmodule Calendrical.Hebrew do
 
   """
   @spec date_at(DateTime.t(), Keyword.t()) :: {:ok, Date.t()} | {:error, Exception.t()}
-  def date_at(%DateTime{} = datetime, options \\ []) do
+  def date_at(datetime, options \\ [])
+
+  def date_at(%DateTime{} = datetime, options) when is_list(options) do
     case resolve_location(Keyword.get(options, :location, @jerusalem)) do
       {:ok, location, utc_offset_seconds} ->
         Calendrical.DayStart.date_at(datetime, __MODULE__, location, utc_offset_seconds, options)
@@ -195,6 +201,14 @@ defmodule Calendrical.Hebrew do
       {:error, _reason} = error ->
         error
     end
+  end
+
+  def date_at(%DateTime{}, options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :options, options)}
+  end
+
+  def date_at(datetime, _options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :datetime, datetime)}
   end
 
   @doc """
@@ -342,7 +356,11 @@ defmodule Calendrical.Hebrew do
   @impl true
   @spec months_in_year(year) :: 12..13 | {:error, Exception.t()}
   def months_in_year(year) do
-    if leap_year?(year), do: 13, else: 12
+    if leap_year?(year) do
+      13
+    else
+      12
+    end
   end
 
   @doc """
@@ -387,10 +405,13 @@ defmodule Calendrical.Hebrew do
   @spec days_in_month(year, month) :: 29 | 30 | {:error, Exception.t()}
   # A month the year does not have, and a field that is not an integer,
   # are answered before this by `Calendrical.Compiler.DateCheck`.
-  def days_in_month(year, month) when month in [@heshvan, @kislev],
-    do: cldr_month_days(month, days_in_year(year))
+  def days_in_month(year, month) when month in [@heshvan, @kislev] do
+    cldr_month_days(month, days_in_year(year))
+  end
 
-  def days_in_month(year, month), do: cldr_month_days(cldr_number(year, month), nil)
+  def days_in_month(year, month) do
+    cldr_month_days(cldr_number(year, month), nil)
+  end
 
   @doc """
   Returns whether the given `year`, `month`, and `day` form a valid
@@ -432,7 +453,9 @@ defmodule Calendrical.Hebrew do
     month <= months_in_year(year) and day <= days_in_month(year, month)
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   @doc """
   Returns the whole number of `date_part`s from one `{year, month, day}`
@@ -487,26 +510,54 @@ defmodule Calendrical.Hebrew do
          _calendar,
          {year_from, month_from, _day_from},
          {year_to, month_to, _day_to}
-       ),
-       do: months_elapsed(year_to) + month_to - (months_elapsed(year_from) + month_from)
+       ) do
+    months_elapsed(year_to) + month_to - (months_elapsed(year_from) + month_from)
+  end
 
   # The CLDR number of the month at `position` in `year`: an ordinary year
   # has no Adar I, so from Adar on its months are numbered one more than
   # their position.
   defp cldr_number(year, position) do
-    if position >= @adar_i and not leap_year?(year), do: position + 1, else: position
+    if position >= @adar_i and not leap_year?(year) do
+      position + 1
+    else
+      position
+    end
   end
 
   # The length of the month CLDR numbers `month`, in a year of
   # `year_length` days (needed only for Heshvan and Kislev).
-  defp cldr_month_days(month, _year_length) when month in @fixed_30_day_months, do: 30
-  defp cldr_month_days(month, _year_length) when month in @fixed_29_day_months, do: 29
-  defp cldr_month_days(@heshvan, year_length) when year_length in [355, 385], do: 30
-  defp cldr_month_days(@heshvan, _year_length), do: 29
-  defp cldr_month_days(@kislev, year_length) when year_length in [353, 383], do: 29
-  defp cldr_month_days(@kislev, _year_length), do: 30
-  defp cldr_month_days(@adar_i, _year_length), do: 30
-  defp cldr_month_days(@adar, _year_length), do: 29
+  defp cldr_month_days(month, _year_length) when month in @fixed_30_day_months do
+    30
+  end
+
+  defp cldr_month_days(month, _year_length) when month in @fixed_29_day_months do
+    29
+  end
+
+  defp cldr_month_days(@heshvan, year_length) when year_length in [355, 385] do
+    30
+  end
+
+  defp cldr_month_days(@heshvan, _year_length) do
+    29
+  end
+
+  defp cldr_month_days(@kislev, year_length) when year_length in [353, 383] do
+    29
+  end
+
+  defp cldr_month_days(@kislev, _year_length) do
+    30
+  end
+
+  defp cldr_month_days(@adar_i, _year_length) do
+    30
+  end
+
+  defp cldr_month_days(@adar, _year_length) do
+    29
+  end
 
   @doc """
   Returns the position of the leap month, *Adar I*, in a Hebrew year.
@@ -532,10 +583,16 @@ defmodule Calendrical.Hebrew do
   """
   @spec leap_month(Calendar.year()) :: 6 | nil
   @impl true
-  def leap_month(year) when is_integer(year), do: if(leap_year?(year), do: @leap_month)
+  def leap_month(year) when is_integer(year) do
+    if leap_year?(year) do
+      @leap_month
+    end
+  end
 
   # Anything but a year, a date among them, is no year and has no leap month.
-  def leap_month(_not_a_year), do: nil
+  def leap_month(_not_a_year) do
+    nil
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 
@@ -618,19 +675,33 @@ defmodule Calendrical.Hebrew do
 
   * An integer count of days since the proleptic ISO epoch.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Hebrew.hebrew_new_year(5785)
       739527
 
   """
-  @spec hebrew_new_year(year) :: integer()
-  def hebrew_new_year(year) do
+  @spec hebrew_new_year(year) :: integer() | {:error, Exception.t()}
+  def hebrew_new_year(year) when is_integer(year) do
     epoch() + hebrew_calendar_elapsed_days(year) + hebrew_year_length_correction(year)
   end
 
+  def hebrew_new_year(year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :hebrew_new_year, 1},
+       argument: :year,
+       value: year
+     )}
+  end
+
   # The months from the epoch to Tishri of `year`: 235 in every 19 years.
-  defp months_elapsed(year), do: Integer.floor_div(235 * year - 234, 19)
+  defp months_elapsed(year) do
+    Integer.floor_div(235 * year - 234, 19)
+  end
 
   # Number of days elapsed from the (Sunday) noon prior to the epoch
   # of the Hebrew calendar to the *molad of Tishri* of Hebrew year y,
@@ -669,8 +740,13 @@ defmodule Calendrical.Hebrew do
   # the first day of the month at position `month`. Only Heshvan and
   # Kislev vary in length, with the length of the year, so that is found
   # once, and only when a month after Heshvan is asked for.
-  defp month_offset(_year, month, _new_year) when month <= 1, do: 0
-  defp month_offset(_year, 2, _new_year), do: 30
+  defp month_offset(_year, month, _new_year) when month <= 1 do
+    0
+  end
+
+  defp month_offset(_year, 2, _new_year) do
+    30
+  end
 
   defp month_offset(year, month, new_year) do
     year_length = hebrew_new_year(year + 1) - new_year
@@ -680,7 +756,9 @@ defmodule Calendrical.Hebrew do
   # The days in the months at positions 1..`month` of `year`. Explicit
   # recursion rather than Enum.reduce keeps the sum integer-typed under
   # dialyzer; a higher-order fold types its accumulator as any().
-  defp sum_month_days(_year, 0, _year_length, sum), do: sum
+  defp sum_month_days(_year, 0, _year_length, sum) do
+    sum
+  end
 
   defp sum_month_days(year, month, year_length, sum) do
     days = cldr_month_days(cldr_number(year, month), year_length)

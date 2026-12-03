@@ -36,7 +36,9 @@ defmodule Calendrical.Compiler.DateCheck do
   # `Calendrical.InvalidPartError`, as `Calendrical.diff/3` answers one.
   @valid_parts [:years, :quarters, :months, :weeks, :days]
 
-  defmacro __before_compile__(env), do: wrap(env.module)
+  defmacro __before_compile__(env) do
+    wrap(env.module)
+  end
 
   defp wrap(module) do
     callbacks =
@@ -106,7 +108,9 @@ defmodule Calendrical.Compiler.DateCheck do
     end
   end
 
-  defp super_call(_name, arguments), do: quote(do: super(unquote_splicing(arguments)))
+  defp super_call(_name, arguments) do
+    quote(do: super(unquote_splicing(arguments)))
+  end
 
   # `diff/3` counts between two dates the calendar has, in one of the five
   # parts: what is no date, or no part, is an error, never a count.
@@ -144,8 +148,9 @@ defmodule Calendrical.Compiler.DateCheck do
     end
   end
 
-  def check_date(calendar, _function, other),
-    do: {:error, Calendrical.InvalidDateError.exception(calendar: calendar, value: other)}
+  def check_date(calendar, _function, other) do
+    {:error, Calendrical.InvalidDateError.exception(calendar: calendar, value: other)}
+  end
 
   @doc false
   # The figures a date is written with are asked of a whole date, or of a
@@ -165,10 +170,13 @@ defmodule Calendrical.Compiler.DateCheck do
 
   @doc false
   @spec check_part(term()) :: :ok | {:error, Exception.t()}
-  def check_part(part) when part in @valid_parts, do: :ok
+  def check_part(part) when part in @valid_parts do
+    :ok
+  end
 
-  def check_part(part),
-    do: {:error, Calendrical.InvalidPartError.exception(part: part, valid_parts: @valid_parts)}
+  def check_part(part) do
+    {:error, Calendrical.InvalidPartError.exception(part: part, valid_parts: @valid_parts)}
+  end
 
   # A year that is missing, or no integer, is answered before
   # `months_in_year/1` is asked: `nil` as a missing field, as
@@ -178,7 +186,9 @@ defmodule Calendrical.Compiler.DateCheck do
       quote do
         defoverridable months_in_year: 1
 
-        def months_in_year(year) when is_integer(year), do: super(year)
+        def months_in_year(year) when is_integer(year) do
+          super(year)
+        end
 
         def months_in_year(nil) do
           {:error,
@@ -239,7 +249,9 @@ defmodule Calendrical.Compiler.DateCheck do
 
   # A calendar that reckons only some years, as its `@supported_years`
   # states, answers a year outside them before asking how many months it has.
-  defp unsupported_year(nil), do: nil
+  defp unsupported_year(nil) do
+    nil
+  end
 
   defp unsupported_year(supported_years) do
     quote do
@@ -319,7 +331,11 @@ defmodule Calendrical.Compiler.DateCheck do
       (:day in needed and is_nil(day))
   end
 
-  defp field?(value), do: is_integer(value) or is_nil(value)
+  defp field?(value) do
+    is_integer(value) or is_nil(value)
+  end
 
-  defp ordinal?(value), do: is_nil(value) or value >= 1
+  defp ordinal?(value) do
+    is_nil(value) or value >= 1
+  end
 end

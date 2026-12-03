@@ -11,7 +11,9 @@ defmodule Calendrical.Test.CompositeChanges do
     Enum.map(composite.info().members, &change/1)
   end
 
-  defp change({nil, calendar}), do: {nil, -9999, 1, 1, calendar}
+  defp change({nil, calendar}) do
+    {nil, -9999, 1, 1, calendar}
+  end
 
   defp change({iso_days, calendar}) do
     {year, month, day} = calendar.date_from_iso_days(iso_days)

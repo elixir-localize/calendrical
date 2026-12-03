@@ -35,7 +35,7 @@ defmodule Calendrical.ApiTest do
             {:ok, calendar} or calendar in Map.values(Calendrical.additional_calendars())
         end)
 
-      assert unreachable == []
+      assert [] = unreachable
     end
   end
 

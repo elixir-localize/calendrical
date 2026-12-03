@@ -75,7 +75,9 @@ defmodule Calendrical.YearDaysTest do
     Calendrical.Reform.Japan
   ]
 
-  defp gregorian(date), do: Date.convert!(date, Calendrical.Gregorian)
+  defp gregorian(date) do
+    Date.convert!(date, Calendrical.Gregorian)
+  end
 
   defp calendars do
     {:ok, fiscal} = Calendrical.FiscalYear.calendar_for(:US)

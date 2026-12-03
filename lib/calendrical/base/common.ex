@@ -35,7 +35,12 @@ defmodule Calendrical.Base.Common do
   # themselves, for where two stretches of its days carry the same dates the
   # dates of a year's first or last day name another day.
   def year_days(calendar, year) when is_integer(year) do
-    bounds = if composite?(calendar), do: calendar.year_bounds(year), else: calendar.year(year)
+    bounds =
+      if composite?(calendar) do
+        calendar.year_bounds(year)
+      else
+        calendar.year(year)
+      end
 
     case bounds do
       {first, last} when is_integer(first) and is_integer(last) ->
@@ -50,7 +55,9 @@ defmodule Calendrical.Base.Common do
     end
   end
 
-  def year_days(calendar, year), do: invalid_date(calendar, year: year)
+  def year_days(calendar, year) do
+    invalid_date(calendar, year: year)
+  end
 
   # A day of a year as the calendar wrote it. In a composite calendar that
   # is the date the calendar in effect on the day gives it, even where the
@@ -59,7 +66,11 @@ defmodule Calendrical.Base.Common do
   # answers the next day that has a date of its own instead.
   def date_at(calendar, iso_days) do
     writing =
-      if composite?(calendar), do: calendar.calendar_for_iso_days(iso_days), else: calendar
+      if composite?(calendar) do
+        calendar.calendar_for_iso_days(iso_days)
+      else
+        calendar
+      end
 
     {year, month, day} = writing.date_from_iso_days(iso_days)
     struct!(Date, year: year, month: month, day: day, calendar: calendar)
@@ -70,14 +81,17 @@ defmodule Calendrical.Base.Common do
   def date_from_day_of_year(calendar, year, day_of_year)
       when is_integer(year) and is_integer(day_of_year) and day_of_year > 0 do
     with {:ok, first, last} <- year_days(calendar, year) do
-      if first + day_of_year - 1 <= last,
-        do: date_at(calendar, first + day_of_year - 1),
-        else: invalid_date(calendar, year: year, day_of_year: day_of_year)
+      if first + day_of_year - 1 <= last do
+        date_at(calendar, first + day_of_year - 1)
+      else
+        invalid_date(calendar, year: year, day_of_year: day_of_year)
+      end
     end
   end
 
-  def date_from_day_of_year(calendar, year, day_of_year),
-    do: invalid_date(calendar, year: year, day_of_year: day_of_year)
+  def date_from_day_of_year(calendar, year, day_of_year) do
+    invalid_date(calendar, year: year, day_of_year: day_of_year)
+  end
 
   def calendar_behaviours?(module) do
     declared =
@@ -115,20 +129,25 @@ defmodule Calendrical.Base.Common do
     end
   end
 
-  defp count(calendar, from, to, :days, _months_between),
-    do: iso_days(calendar, to) - iso_days(calendar, from)
+  defp count(calendar, from, to, :days, _months_between) do
+    iso_days(calendar, to) - iso_days(calendar, from)
+  end
 
-  defp count(calendar, from, to, :weeks, months_between),
-    do: div(count(calendar, from, to, :days, months_between), calendar.days_in_week())
+  defp count(calendar, from, to, :weeks, months_between) do
+    div(count(calendar, from, to, :days, months_between), calendar.days_in_week())
+  end
 
-  defp count(calendar, from, to, :quarters, months_between),
-    do: div(count(calendar, from, to, :months, months_between), 3)
+  defp count(calendar, from, to, :quarters, months_between) do
+    div(count(calendar, from, to, :months, months_between), 3)
+  end
 
-  defp count(calendar, from, to, :months, months_between),
-    do: fit(calendar, from, to, :months, months_between.(calendar, from, to))
+  defp count(calendar, from, to, :months, months_between) do
+    fit(calendar, from, to, :months, months_between.(calendar, from, to))
+  end
 
-  defp count(calendar, {year_from, _, _} = from, {year_to, _, _} = to, :years, _months_between),
-    do: fit(calendar, from, to, :years, year_to - year_from)
+  defp count(calendar, {year_from, _, _} = from, {year_to, _, _} = to, :years, _months_between) do
+    fit(calendar, from, to, :years, year_to - year_from)
+  end
 
   # The largest count `shift/6` can add to `from` without passing `to`, stepped
   # to from a guess near it.
@@ -154,8 +173,9 @@ defmodule Calendrical.Base.Common do
       past?(calendar, shift(calendar, from, date_part, count), to)
   end
 
-  defp beyond_year?(_calendar, {year_from, _, _}, {year_to, _, _}, :years, count),
-    do: year_from + count > year_to
+  defp beyond_year?(_calendar, {year_from, _, _}, {year_to, _, _}, :years, count) do
+    year_from + count > year_to
+  end
 
   # A year holds at most the calendar's largest number of months, so the
   # shift lands no earlier than the year that many months a year reach.
@@ -164,13 +184,21 @@ defmodule Calendrical.Base.Common do
     year_from + div(month_from - 1 + count, most) > year_to
   end
 
-  defp months_in_year_range({fewest, most}), do: {fewest, most}
-  defp months_in_year_range(months) when is_integer(months), do: {months, months}
+  defp months_in_year_range({fewest, most}) do
+    {fewest, most}
+  end
 
-  defp shift(calendar, {year, month, day}, date_part, count),
-    do: calendar.shift(year, month, day, date_part, count, clamp: true)
+  defp months_in_year_range(months) when is_integer(months) do
+    {months, months}
+  end
 
-  defp past?(calendar, date, limit), do: iso_days(calendar, date) > iso_days(calendar, limit)
+  defp shift(calendar, {year, month, day}, date_part, count) do
+    calendar.shift(year, month, day, date_part, count, clamp: true)
+  end
+
+  defp past?(calendar, date, limit) do
+    iso_days(calendar, date) > iso_days(calendar, limit)
+  end
 
   defp iso_days(calendar, {year, month, day}) do
     case calendar.naive_datetime_to_iso_days(year, month, day, 0, 0, 0, {0, 0}) do

@@ -35,6 +35,9 @@ defmodule Calendrical.Period do
   the year has to the last, so a composite calendar's year that begins or
   ends with a change of calendar is the days it has of its own.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -75,11 +78,16 @@ defmodule Calendrical.Period do
     end
   end
 
-  def year(calendar, year), do: missing_or_invalid(calendar, "year", year: year)
+  def year(calendar, year) do
+    missing_or_invalid(calendar, "year", year: year)
+  end
 
   @doc """
   Returns the days of a month of a year as a `t:Date.Range.t/0`: from the
   first day the month has to the last.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -115,13 +123,17 @@ defmodule Calendrical.Period do
     end
   end
 
-  def month(calendar, year, month),
-    do: missing_or_invalid(calendar, "month", year: year, month: month)
+  def month(calendar, year, month) do
+    missing_or_invalid(calendar, "month", year: year, month: month)
+  end
 
   @doc """
   Returns the days of a quarter of a year, three months each, as a
   `t:Date.Range.t/0`: a leap month falls in the quarter of the month it
   repeats, and a month beyond the twelfth in the last.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -146,15 +158,20 @@ defmodule Calendrical.Period do
 
   """
   @spec quarter(calendar, Calendar.year(), 1..4) :: Date.Range.t() | Calendrical.date_error()
-  def quarter(calendar, year, quarter) when is_integer(year) and is_integer(quarter),
-    do: date_range(calendar, year, quarter, 3)
+  def quarter(calendar, year, quarter) when is_integer(year) and is_integer(quarter) do
+    date_range(calendar, year, quarter, 3)
+  end
 
-  def quarter(calendar, year, quarter),
-    do: missing_or_invalid(calendar, "quarter", year: year, quarter: quarter)
+  def quarter(calendar, year, quarter) do
+    missing_or_invalid(calendar, "quarter", year: year, quarter: quarter)
+  end
 
   @doc """
   Returns the days of a quadrimester of a year, four months each, as a
   `t:Date.Range.t/0` (see `quarter/3`).
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -178,15 +195,20 @@ defmodule Calendrical.Period do
   """
   @spec quadrimester(calendar, Calendar.year(), 1..3) :: Date.Range.t() | Calendrical.date_error()
   def quadrimester(calendar, year, quadrimester)
-      when is_integer(year) and is_integer(quadrimester),
-      do: date_range(calendar, year, quadrimester, 4)
+      when is_integer(year) and is_integer(quadrimester) do
+    date_range(calendar, year, quadrimester, 4)
+  end
 
-  def quadrimester(calendar, year, quadrimester),
-    do: missing_or_invalid(calendar, "quadrimester", year: year, quadrimester: quadrimester)
+  def quadrimester(calendar, year, quadrimester) do
+    missing_or_invalid(calendar, "quadrimester", year: year, quadrimester: quadrimester)
+  end
 
   @doc """
   Returns the days of a semester of a year, six months each, as a
   `t:Date.Range.t/0` (see `quarter/3`).
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -209,15 +231,20 @@ defmodule Calendrical.Period do
 
   """
   @spec semester(calendar, Calendar.year(), 1..2) :: Date.Range.t() | Calendrical.date_error()
-  def semester(calendar, year, semester) when is_integer(year) and is_integer(semester),
-    do: date_range(calendar, year, semester, 6)
+  def semester(calendar, year, semester) when is_integer(year) and is_integer(semester) do
+    date_range(calendar, year, semester, 6)
+  end
 
-  def semester(calendar, year, semester),
-    do: missing_or_invalid(calendar, "semester", year: year, semester: semester)
+  def semester(calendar, year, semester) do
+    missing_or_invalid(calendar, "semester", year: year, semester: semester)
+  end
 
   @doc """
   Returns the quarter of the year a date falls in: the quarter of its
   month (see `quarter/3`), which needs no day beyond one the month reaches.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -245,16 +272,22 @@ defmodule Calendrical.Period do
   # A quarter needs only the year and the month: with no day, the month
   # need only have days in the year.
   def quarter_of_year(calendar, year, month, day) when is_integer(year) and is_integer(month) do
-    if Calendrical.Month.day_in_month?(calendar, year, month, day || 1),
-      do: period_number_of_month(calendar, year, month, 3),
-      else: invalid_date(calendar, year: year, month: month)
+    if Calendrical.Month.day_in_month?(calendar, year, month, day || 1) do
+      period_number_of_month(calendar, year, month, 3)
+    else
+      invalid_date(calendar, year: year, month: month)
+    end
   end
 
-  def quarter_of_year(calendar, year, month, _day),
-    do: missing_or_invalid(calendar, "quarter_of_year", year: year, month: month)
+  def quarter_of_year(calendar, year, month, _day) do
+    missing_or_invalid(calendar, "quarter_of_year", year: year, month: month)
+  end
 
   @doc """
   Returns the day of the year of a date: 1 on the first day the year has.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -288,13 +321,17 @@ defmodule Calendrical.Period do
     end
   end
 
-  def day_of_year(calendar, year, month, day),
-    do: missing_or_invalid(calendar, "day_of_year", year: year, month: month, day: day)
+  def day_of_year(calendar, year, month, day) do
+    missing_or_invalid(calendar, "day_of_year", year: year, month: month, day: day)
+  end
 
   @doc """
   Returns the number of days a year has: the days from its first to its
   last, so a year that drops days in a change of calendar counts the days
   it has.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -326,16 +363,19 @@ defmodule Calendrical.Period do
     end
   end
 
-  def days_in_year(calendar, year),
-    do: missing_or_invalid(calendar, "days_in_year", year: year)
+  def days_in_year(calendar, year) do
+    missing_or_invalid(calendar, "days_in_year", year: year)
+  end
 
   # The first day of a month, and its last, in a calendar whose months run
   # from 1 to their length: one validation of the first day and one length,
   # since each may be a sighting of the moon.
   defp first_day(calendar, year, month, fields) when is_integer(month) do
-    if calendar.valid_date?(year, month, 1),
-      do: {:ok, struct!(Date, year: year, month: month, day: 1, calendar: calendar)},
-      else: invalid_date(calendar, fields)
+    if calendar.valid_date?(year, month, 1) do
+      {:ok, struct!(Date, year: year, month: month, day: 1, calendar: calendar)}
+    else
+      invalid_date(calendar, fields)
+    end
   end
 
   defp last_day(calendar, year, month, fields) when is_integer(month) do
@@ -354,35 +394,50 @@ defmodule Calendrical.Period do
     first_days = Calendrical.Month.day_numbers(calendar, year, first_month)
     last_days = Calendrical.Month.day_numbers(calendar, year, last_month)
 
-    if first_days == [] or last_days == [] do
-      invalid_date(calendar,
-        year: year,
-        month: if(first_days == [], do: first_month, else: last_month)
-      )
-    else
-      Date.range(
-        Date.new!(year, first_month, List.first(first_days).first, calendar),
-        Date.new!(year, last_month, List.last(last_days).last, calendar)
-      )
-    end
+    days_range(calendar, year, {first_month, first_days}, {last_month, last_days})
+  end
+
+  # A month with no days is the reason there is no range.
+  defp days_range(calendar, year, {first_month, []}, _last) do
+    invalid_date(calendar, year: year, month: first_month)
+  end
+
+  defp days_range(calendar, year, _first, {last_month, []}) do
+    invalid_date(calendar, year: year, month: last_month)
+  end
+
+  defp days_range(calendar, year, {first_month, [first | _]}, {last_month, last_days}) do
+    Date.range(
+      Date.new!(year, first_month, first.first, calendar),
+      Date.new!(year, last_month, List.last(last_days).last, calendar)
+    )
   end
 
   defp iso_days(calendar, year, month, day) do
-    if calendar.valid_date?(year, month, day),
-      do: integer_days(calendar, calendar.date_to_iso_days(year, month, day), {year, month, day}),
-      else: invalid_date(calendar, {year, month, day})
+    if calendar.valid_date?(year, month, day) do
+      integer_days(calendar, calendar.date_to_iso_days(year, month, day), {year, month, day})
+    else
+      invalid_date(calendar, {year, month, day})
+    end
   end
 
   # A calendar's ISO day number may be a moment, which no whole day is.
-  defp integer_days(_calendar, days, _date) when is_integer(days), do: {:ok, days}
-  defp integer_days(calendar, _days, date), do: invalid_date(calendar, date)
+  defp integer_days(_calendar, days, _date) when is_integer(days) do
+    {:ok, days}
+  end
+
+  defp integer_days(calendar, _days, date) do
+    invalid_date(calendar, date)
+  end
 
   # A field that is missing is a missing field; one that is no integer
   # is no date's.
   defp missing_or_invalid(calendar, function, fields) do
-    if Enum.any?(fields, fn {_field, value} -> is_nil(value) end),
-      do: {:error, Calendrical.MissingFieldsError.exception(function: function, fields: fields)},
-      else: invalid_date(calendar, fields)
+    if Enum.any?(fields, fn {_field, value} -> is_nil(value) end) do
+      {:error, Calendrical.MissingFieldsError.exception(function: function, fields: fields)}
+    else
+      invalid_date(calendar, fields)
+    end
   end
 
   defp invalid_date(calendar, value) do
@@ -426,10 +481,13 @@ defmodule Calendrical.Period do
     end
   end
 
-  defp period_number_or_error(nil, calendar, year, month),
-    do: invalid_date(calendar, year: year, month: month)
+  defp period_number_or_error(nil, calendar, year, month) do
+    invalid_date(calendar, year: year, month: month)
+  end
 
-  defp period_number_or_error(period_number, _calendar, _year, _month), do: period_number
+  defp period_number_or_error(period_number, _calendar, _year, _month) do
+    period_number
+  end
 
   # The months of a year in a period: those whose traditional number falls
   # in the period's run of traditional months, the last period taking every
@@ -440,7 +498,13 @@ defmodule Calendrical.Period do
 
     if is_integer(period_number) and period_number in 1..periods//1 do
       first = (period_number - 1) * months_per_period + 1
-      last = if period_number == periods, do: :last, else: period_number * months_per_period
+
+      last =
+        if period_number == periods do
+          :last
+        else
+          period_number * months_per_period
+        end
 
       case months_in_period(calendar, year, first, last) do
         [] -> invalid_date(calendar, period_fields(year, period_number, months_per_period))
@@ -466,9 +530,15 @@ defmodule Calendrical.Period do
         do: month
   end
 
-  defp traditional_number({number, :leap}), do: number
-  defp traditional_number(number), do: number
+  defp traditional_number({number, :leap}) do
+    number
+  end
 
-  defp periods_in_year(months_per_period),
-    do: div(@traditional_months_in_year, months_per_period)
+  defp traditional_number(number) do
+    number
+  end
+
+  defp periods_in_year(months_per_period) do
+    div(@traditional_months_in_year, months_per_period)
+  end
 end

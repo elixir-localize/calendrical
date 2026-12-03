@@ -135,16 +135,21 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     length(problems)
   end
 
-  defp report_kacst(false, _embedded), do: 0
+  defp report_kacst(false, _embedded) do
+    0
+  end
 
   defp report_kacst(true, embedded) do
     compare("KACST #{@kacst_url}", kacst_months(fetch_kacst()), embedded)
   end
 
-  defp report_against(nil, _embedded), do: 0
+  defp report_against(nil, _embedded) do
+    0
+  end
 
-  defp report_against(path, embedded),
-    do: compare("Reference #{path}", read_reference(path), embedded)
+  defp report_against(path, embedded) do
+    compare("Reference #{path}", read_reference(path), embedded)
+  end
 
   defp compare(heading, reference, embedded) do
     failures = report_problems("\n#{heading}", reference)
@@ -203,7 +208,12 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     |> Enum.sort()
     |> Enum.flat_map(fn {year, lengths} ->
       days = Enum.sum(lengths)
-      if days in 354..355, do: [], else: ["#{year} AH is #{days} days long"]
+
+      if days in 354..355 do
+        []
+      else
+        ["#{year} AH is #{days} days long"]
+      end
     end)
   end
 
@@ -211,9 +221,11 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     months
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.flat_map(fn [previous, current] ->
-      if following(key(previous)) == key(current),
-        do: [],
-        else: ["#{label(key(current))} does not follow #{label(key(previous))}"]
+      if following(key(previous)) == key(current) do
+        []
+      else
+        ["#{label(key(current))} does not follow #{label(key(previous))}"]
+      end
     end)
   end
 
@@ -221,17 +233,21 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     months
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.flat_map(fn [previous, current] ->
-      if Date.add(previous.first_day, previous.days) == current.first_day,
-        do: [],
-        else: ["#{label(key(current))} does not start the day after #{label(key(previous))} ends"]
+      if Date.add(previous.first_day, previous.days) == current.first_day do
+        []
+      else
+        ["#{label(key(current))} does not start the day after #{label(key(previous))} ends"]
+      end
     end)
   end
 
   defp round_trip_problems(%{year: year, month: month, days: days} = record) do
     Enum.flat_map([1, days], fn day ->
-      if round_trips?(year, month, day),
-        do: [],
-        else: ["#{label(key(record))} day #{day} does not round-trip"]
+      if round_trips?(year, month, day) do
+        []
+      else
+        ["#{label(key(record))} day #{day} does not round-trip"]
+      end
     end)
   end
 
@@ -243,10 +259,13 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     end
   end
 
-  defp converts_back?({:ok, gregorian}, date),
-    do: Date.convert(gregorian, UmmAlQura) == {:ok, date}
+  defp converts_back?({:ok, gregorian}, date) do
+    Date.convert(gregorian, UmmAlQura) == {:ok, date}
+  end
 
-  defp converts_back?({:error, _invalid}, _date), do: false
+  defp converts_back?({:error, _invalid}, _date) do
+    false
+  end
 
   defp differences(left, right) do
     right_first_days = Map.new(right, &{key(&1), &1.first_day})
@@ -299,12 +318,16 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
 
   defp kacst_year(%{"year" => year, "months" => lengths} = entry)
        when is_integer(year) and is_list(lengths) do
-    if Enum.all?(lengths, &is_integer/1),
-      do: {year, lengths},
-      else: Mix.raise("KACST returned an unexpected entry: #{inspect(entry)}")
+    if Enum.all?(lengths, &is_integer/1) do
+      {year, lengths}
+    else
+      Mix.raise("KACST returned an unexpected entry: #{inspect(entry)}")
+    end
   end
 
-  defp kacst_year(entry), do: Mix.raise("KACST returned an unexpected entry: #{inspect(entry)}")
+  defp kacst_year(entry) do
+    Mix.raise("KACST returned an unexpected entry: #{inspect(entry)}")
+  end
 
   defp decode_json(body) do
     :json.decode(body)
@@ -330,7 +353,14 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
       |> Enum.map(fn {line, number} -> parse_line(line, number, path) end)
       |> Enum.sort()
 
-    if months == [], do: Mix.raise("#{path} contains no months")
+    months_with_lengths(months, path)
+  end
+
+  defp months_with_lengths([], path) do
+    Mix.raise("#{path} contains no months")
+  end
+
+  defp months_with_lengths([_ | _] = months, _path) do
     with_lengths(months)
   end
 
@@ -340,7 +370,9 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
   end
 
   defp parse_line(line, number, path) do
-    case line |> String.split() |> parsed_line() do
+    fields = String.split(line)
+
+    case parsed_line(fields) do
       {:ok, entry} ->
         entry
 
@@ -359,7 +391,9 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     end
   end
 
-  defp parsed_line(_fields), do: :error
+  defp parsed_line(_fields) do
+    :error
+  end
 
   defp whole_number(text) do
     case Integer.parse(text) do
@@ -383,8 +417,9 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
     |> Enum.map(fn
       [{year, month, first_day}, {next_year, next_month, next_first_day}] ->
         days =
-          if following({year, month}) == {next_year, next_month},
-            do: Date.diff(next_first_day, first_day)
+          if following({year, month}) == {next_year, next_month} do
+            Date.diff(next_first_day, first_day)
+          end
 
         %{year: year, month: month, first_day: first_day, days: days}
 
@@ -395,13 +430,21 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
 
   # ── Formatting ──────────────────────────────────────────────────────────
 
-  defp following({year, 12}), do: {year + 1, 1}
-  defp following({year, month}), do: {year, month + 1}
+  defp following({year, 12}) do
+    {year + 1, 1}
+  end
 
-  defp key(%{year: year, month: month}), do: {year, month}
+  defp following({year, month}) do
+    {year, month + 1}
+  end
 
-  defp label({year, month}),
-    do: "#{year}/#{String.pad_leading(Integer.to_string(month), 2, "0")}"
+  defp key(%{year: year, month: month}) do
+    {year, month}
+  end
+
+  defp label({year, month}) do
+    "#{year}/#{String.pad_leading(Integer.to_string(month), 2, "0")}"
+  end
 
   defp describe(months) do
     first = List.first(months)
@@ -411,12 +454,27 @@ defmodule Mix.Tasks.Calendrical.UmmAlQura.Verify do
       "(#{first.first_day} to #{last_day(last)})"
   end
 
-  defp last_day(%{first_day: first_day, days: nil}), do: first_day
-  defp last_day(%{first_day: first_day, days: days}), do: Date.add(first_day, days - 1)
+  defp last_day(%{first_day: first_day, days: nil}) do
+    first_day
+  end
 
-  defp verdict([]), do: "all checks pass"
-  defp verdict(problems), do: "#{length(problems)} problem(s)"
+  defp last_day(%{first_day: first_day, days: days}) do
+    Date.add(first_day, days - 1)
+  end
 
-  defp count_months(1), do: "1 month"
-  defp count_months(count), do: "#{count} months"
+  defp verdict([]) do
+    "all checks pass"
+  end
+
+  defp verdict(problems) do
+    "#{length(problems)} problem(s)"
+  end
+
+  defp count_months(1) do
+    "1 month"
+  end
+
+  defp count_months(count) do
+    "#{count} months"
+  end
 end

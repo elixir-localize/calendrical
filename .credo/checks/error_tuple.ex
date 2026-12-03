@@ -45,16 +45,27 @@ defmodule Calendrical.Credo.ErrorTuple do
     ctx.issues
   end
 
-  defp issues({:error, _reason}, ctx), do: ctx.issues
+  defp issues({:error, _reason}, ctx) do
+    ctx.issues
+  end
 
   # The patterns and heads are dropped, so the walk sees only what is
   # built.
-  defp walk({:->, meta, [_patterns, body]}, ctx), do: {{:->, meta, [[], body]}, ctx}
-  defp walk({:=, meta, [_pattern, value]}, ctx), do: {{:=, meta, [nil, value]}, ctx}
-  defp walk({:<-, meta, [_pattern, value]}, ctx), do: {{:<-, meta, [nil, value]}, ctx}
+  defp walk({:->, meta, [_patterns, body]}, ctx) do
+    {{:->, meta, [[], body]}, ctx}
+  end
 
-  defp walk({head, meta, [_head, body]}, ctx) when head in @heads,
-    do: {{head, meta, [nil, body]}, ctx}
+  defp walk({:=, meta, [_pattern, value]}, ctx) do
+    {{:=, meta, [nil, value]}, ctx}
+  end
+
+  defp walk({:<-, meta, [_pattern, value]}, ctx) do
+    {{:<-, meta, [nil, value]}, ctx}
+  end
+
+  defp walk({head, meta, [_head, body]}, ctx) when head in @heads do
+    {{head, meta, [nil, body]}, ctx}
+  end
 
   defp walk(
          {:__block__, meta, [{{:__block__, _, [:error]}, {:__block__, _, [reason]}}]} = ast,
@@ -64,7 +75,9 @@ defmodule Calendrical.Credo.ErrorTuple do
     {ast, put_issue(ctx, issue_for(ctx, meta, reason))}
   end
 
-  defp walk(ast, ctx), do: {ast, ctx}
+  defp walk(ast, ctx) do
+    {ast, ctx}
+  end
 
   defp issue_for(ctx, meta, reason) do
     format_issue(

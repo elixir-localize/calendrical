@@ -10,25 +10,25 @@ defmodule Calendrical.Vietnamese.Test do
   # Chinese New Year are the acceptance criteria for the meridian offset.
   describe "Tết vs Chinese New Year (offset-meridian acceptance)" do
     test "1985: Tết is a full month before the Chinese New Year" do
-      assert Vietnamese.tet_for_gregorian_year(1985) == ~D[1985-01-21]
-      assert Chinese.gregorian_date_for_lunar(1985, 1, 1) == ~D[1985-02-20]
+      assert Vietnamese.tet_for_gregorian_year!(1985) == ~D[1985-01-21]
+      assert Chinese.gregorian_date_for_lunar!(1985, 1, 1) == ~D[1985-02-20]
     end
 
     test "2007, 2030 and 2053: Tết is one day before the Chinese New Year" do
-      assert Vietnamese.tet_for_gregorian_year(2007) == ~D[2007-02-17]
-      assert Chinese.gregorian_date_for_lunar(2007, 1, 1) == ~D[2007-02-18]
+      assert Vietnamese.tet_for_gregorian_year!(2007) == ~D[2007-02-17]
+      assert Chinese.gregorian_date_for_lunar!(2007, 1, 1) == ~D[2007-02-18]
 
-      assert Vietnamese.tet_for_gregorian_year(2030) == ~D[2030-02-02]
-      assert Chinese.gregorian_date_for_lunar(2030, 1, 1) == ~D[2030-02-03]
+      assert Vietnamese.tet_for_gregorian_year!(2030) == ~D[2030-02-02]
+      assert Chinese.gregorian_date_for_lunar!(2030, 1, 1) == ~D[2030-02-03]
 
-      assert Vietnamese.tet_for_gregorian_year(2053) == ~D[2053-02-18]
-      assert Chinese.gregorian_date_for_lunar(2053, 1, 1) == ~D[2053-02-19]
+      assert Vietnamese.tet_for_gregorian_year!(2053) == ~D[2053-02-18]
+      assert Chinese.gregorian_date_for_lunar!(2053, 1, 1) == ~D[2053-02-19]
     end
 
     test "in a non-divergence year Tết coincides with the Chinese New Year" do
       for year <- [2021, 2022, 2023, 2024, 2025] do
-        assert Vietnamese.tet_for_gregorian_year(year) ==
-                 Chinese.gregorian_date_for_lunar(year, 1, 1),
+        assert Vietnamese.tet_for_gregorian_year!(year) ==
+                 Chinese.gregorian_date_for_lunar!(year, 1, 1),
                "expected Tết #{year} to equal the Chinese New Year"
       end
     end
@@ -71,8 +71,8 @@ defmodule Calendrical.Vietnamese.Test do
 
       # New Year agreement across both pre-1968 eras.
       for year <- [1850, 1900, 1928, 1929, 1950, 1967] do
-        assert Vietnamese.tet_for_gregorian_year(year) ==
-                 Chinese.gregorian_date_for_lunar(year, 1, 1)
+        assert Vietnamese.tet_for_gregorian_year!(year) ==
+                 Chinese.gregorian_date_for_lunar!(year, 1, 1)
       end
     end
   end

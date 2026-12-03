@@ -32,7 +32,9 @@ defmodule Calendrical.YearNumberingTest do
     12 => 31
   }
 
-  defp gregorian_year(iso_days), do: iso_days |> Calendar.ISO.date_from_iso_days() |> elem(0)
+  defp gregorian_year(iso_days) do
+    iso_days |> Calendar.ISO.date_from_iso_days() |> elem(0)
+  end
 
   # A calendar of weeks anchored by a Monday of a month: begun on the Monday
   # on or before its 4th, or ended on the Monday on or after its fourth-last
@@ -85,8 +87,13 @@ defmodule Calendrical.YearNumberingTest do
   end
 
   # The Gregorian year that `:year_number` numbers the calendar year by.
-  defp named_year(:beginning, beginning, _ending), do: beginning
-  defp named_year(:ending, _beginning, ending), do: ending
+  defp named_year(:beginning, beginning, _ending) do
+    beginning
+  end
+
+  defp named_year(:ending, _beginning, ending) do
+    ending
+  end
 
   for anchor <- [:begins, :ends], year_option <- [:beginning, :ending] do
     test "a calendar of weeks that #{anchor} by its rule, year_number: #{year_option}",
@@ -140,8 +147,15 @@ defmodule Calendrical.YearNumberingTest do
     end
   end
 
-  defp named_year(:majority, month, beginning, ending),
-    do: if(13 - month >= 7, do: beginning, else: ending)
+  defp named_year(:majority, month, beginning, ending) do
+    if 13 - month >= 7 do
+      beginning
+    else
+      ending
+    end
+  end
 
-  defp named_year(rule, _month, beginning, ending), do: named_year(rule, beginning, ending)
+  defp named_year(rule, _month, beginning, ending) do
+    named_year(rule, beginning, ending)
+  end
 end

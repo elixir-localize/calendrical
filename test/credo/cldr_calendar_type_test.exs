@@ -60,7 +60,9 @@ defmodule Calendrical.Credo.CldrCalendarTypeTest do
             iex> Calendrical.eras(:en, :gregorian)
 
         \"\"\"
-        def a, do: 1
+        def a do
+          1
+        end
         """)
       )
     end

@@ -10,8 +10,13 @@ defmodule Calendrical.Base.Astro do
 
   # An `Astro` result, its error as the exception that says it for the
   # calendar and the year or date the calculation was for.
-  def result({:ok, value}, _calendar, _asked), do: {:ok, value}
-  def result({:error, reason}, calendar, asked), do: {:error, error(reason, calendar, asked)}
+  def result({:ok, value}, _calendar, _asked) do
+    {:ok, value}
+  end
+
+  def result({:error, reason}, calendar, asked) do
+    {:error, error(reason, calendar, asked)}
+  end
 
   # The exception for an `Astro` error atom.
   def error(:year_out_of_range, calendar, asked) do

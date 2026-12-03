@@ -42,7 +42,13 @@ defmodule Calendrical.Formatter.HTML.Basic do
   def format_day(date, _year, month, :month, options) do
     %Options{number_system: number_system, locale: locale} = options
 
-    class = if date.month == month, do: @in_month_class, else: @outside_month_class
+    class =
+      if date.month == month do
+        @in_month_class
+      else
+        @outside_month_class
+      end
+
     class = class_from_date(class, date, options)
 
     formatted_day =
@@ -106,7 +112,13 @@ defmodule Calendrical.Formatter.HTML.Basic do
     %Options{today: today} = options
 
     day_type = day_type(date, options)
-    today = if Date.compare(date, today) == :eq, do: @today_class, else: nil
+
+    today =
+      if Date.compare(date, today) == :eq do
+        @today_class
+      else
+        nil
+      end
 
     [default, day_type, today]
     |> Enum.reject(&is_nil/1)

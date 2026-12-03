@@ -234,6 +234,8 @@ See [`calendar_behaviour.md`](calendar_behaviour.md) for the syntax of `use Cale
 
 The `Calendrical.Ecclesiastical` module is not a calendar in the `Calendar` behaviour sense — it does not implement `date_to_iso_days/3` or `valid_date?/3` and is not registered as a CLDR calendar type. Instead, it provides functions that, given a Gregorian year, return the dates of the principal Christian liturgical events for that year. The algorithms are taken from Dershowitz & Reingold, *Calendrical Calculations* (4th ed.), Chapter 9 ("Ecclesiastical Calendars").
 
+Every function returns `{:ok, value}`, the value the tables below describe, or `{:error, exception}` for a year that is not an integer or, for the astronomical functions, one Astro does not answer for. Each has a variant ending in `!`, such as `easter_sunday!/1`, that returns the value or raises.
+
 ### Three Easter traditions
 
 Calendrical exposes three different *Easter* computations because they really are three distinct calculations. The differences are small in most years (and the three frequently coincide) but the underlying definitions and target audiences are different.
@@ -291,29 +293,29 @@ The World Council of Churches' 1997 Aleppo proposal for unifying Western and Eas
 
 ```elixir
 iex> Calendrical.Ecclesiastical.easter_sunday(2024)
-~D[2024-03-31 Calendrical.Gregorian]
+{:ok, ~D[2024-03-31 Calendrical.Gregorian]}
 
 iex> Calendrical.Ecclesiastical.orthodox_easter_sunday(2024)
-~D[2024-04-22 Calendrical.Julian]
+{:ok, ~D[2024-04-22 Calendrical.Julian]}
 
 # Project onto Gregorian: Orthodox Easter 2024 = May 5 Gregorian
 iex> {:ok, gregorian} =
 ...>   Date.convert(
-...>     Calendrical.Ecclesiastical.orthodox_easter_sunday(2024),
+...>     Calendrical.Ecclesiastical.orthodox_easter_sunday!(2024),
 ...>     Calendrical.Gregorian
 ...>   )
 iex> gregorian
 ~D[2024-05-05 Calendrical.Gregorian]
 
 iex> Calendrical.Ecclesiastical.pentecost(2025)
-~D[2025-06-08 Calendrical.Gregorian]
+{:ok, ~D[2025-06-08 Calendrical.Gregorian]}
 
 iex> Calendrical.Ecclesiastical.orthodox_pentecost(2025)
-~D[2025-05-26 Calendrical.Julian]
+{:ok, ~D[2025-05-26 Calendrical.Julian]}
 
 iex> Calendrical.Ecclesiastical.advent(2025)
-~D[2025-11-30 Calendrical.Gregorian]
+{:ok, ~D[2025-11-30 Calendrical.Gregorian]}
 
 iex> Calendrical.Ecclesiastical.orthodox_advent(2025)
-~D[2025-11-15 Calendrical.Julian]
+{:ok, ~D[2025-11-15 Calendrical.Julian]}
 ```

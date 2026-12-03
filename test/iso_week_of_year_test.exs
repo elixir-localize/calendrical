@@ -54,7 +54,7 @@ defmodule Calendrical.IsoWeekOfYearTest do
           {gregorian, date, calendar.iso_week_of_year(date.year, date.month, date.day), expected}
         end
 
-      assert wrong == [],
+      assert match?([], wrong),
              "#{length(wrong)} days wrong, first: #{inspect(Enum.take(wrong, 3))}"
     end
   end

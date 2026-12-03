@@ -127,18 +127,40 @@ defmodule Calendrical.CompositeDiffTest do
 
     defmodule Tens do
       @moduledoc false
-      def date_to_iso_days(_year, _month, day), do: day
-      def days_in_week, do: 7
-      def reach(_year, _month, day, :months, count), do: day + count * 10
-      def reach(_year, _month, day, :years, count), do: day + count * 100
+      def date_to_iso_days(_year, _month, day) do
+        day
+      end
+
+      def days_in_week do
+        7
+      end
+
+      def reach(_year, _month, day, :months, count) do
+        day + count * 10
+      end
+
+      def reach(_year, _month, day, :years, count) do
+        day + count * 100
+      end
     end
 
     defmodule Fifties do
       @moduledoc false
-      def date_to_iso_days(_year, _month, day), do: day
-      def days_in_week, do: 7
-      def reach(_year, _month, day, :months, count), do: day + count * 50
-      def reach(_year, _month, day, :years, count), do: day + count * 5000
+      def date_to_iso_days(_year, _month, day) do
+        day
+      end
+
+      def days_in_week do
+        7
+      end
+
+      def reach(_year, _month, day, :months, count) do
+        day + count * 50
+      end
+
+      def reach(_year, _month, day, :years, count) do
+        day + count * 5000
+      end
     end
 
     test "finds a count far above the first tried" do

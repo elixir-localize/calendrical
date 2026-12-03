@@ -23,21 +23,30 @@ defmodule Calendrical.ISO do
 
   @impl true
   @spec date_from_iso_days(integer()) :: {Calendar.year(), Calendar.month(), Calendar.day()}
-  def date_from_iso_days(iso_days), do: Calendar.ISO.date_from_iso_days(iso_days)
+  def date_from_iso_days(iso_days) do
+    Calendar.ISO.date_from_iso_days(iso_days)
+  end
 
   @impl Calendar
   @spec leap_year?(Calendar.year()) :: boolean()
-  def leap_year?(year), do: Calendar.ISO.leap_year?(year)
+  def leap_year?(year) do
+    Calendar.ISO.leap_year?(year)
+  end
 
   @impl Calendar
   @spec days_in_month(Calendar.year(), Calendar.month()) ::
           Calendar.day() | {:error, Exception.t()}
-  def days_in_month(year, month), do: Calendar.ISO.days_in_month(year, month)
+  def days_in_month(year, month) do
+    Calendar.ISO.days_in_month(year, month)
+  end
 
   @impl Calendar
   def valid_date?(year, month, day)
-      when is_integer(year) and is_integer(month) and is_integer(day),
-      do: Calendar.ISO.valid_date?(year, month, day)
+      when is_integer(year) and is_integer(month) and is_integer(day) do
+    Calendar.ISO.valid_date?(year, month, day)
+  end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 end

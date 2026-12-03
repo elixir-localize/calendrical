@@ -14,9 +14,11 @@ defmodule Calendrical.Parse do
   # so a 1.x caller passing it would silently get a date in another calendar;
   # it is refused instead.
   def refuse_removed_options(options) do
-    if Keyword.keyword?(options) and Keyword.has_key?(options, :return_calendar),
-      do: {:error, Calendrical.RemovedOptionError.exception(option: :return_calendar)},
-      else: :ok
+    if Keyword.keyword?(options) and Keyword.has_key?(options, :return_calendar) do
+      {:error, Calendrical.RemovedOptionError.exception(option: :return_calendar)}
+    else
+      :ok
+    end
   end
 
   def parse_date(<<"-", year::bytes-4, "-", month::bytes-2, "-", day::bytes-2>>, calendar) do
@@ -37,13 +39,17 @@ defmodule Calendrical.Parse do
   # a year, a month and a day. It wrote its dates as week dates before 2.0.
   # Text in no date's shape is `:invalid_format`, as `Calendar.ISO` answers.
   def parse_date(string, calendar) do
-    if calendar.info().structure == :weeks,
-      do: week_notation(string, calendar),
-      else: {:error, :invalid_format}
+    if calendar.info().structure == :weeks do
+      week_notation(string, calendar)
+    else
+      {:error, :invalid_format}
+    end
   end
 
   @doc false
-  def parse_week_date(string, calendar), do: parse_date(string, calendar)
+  def parse_week_date(string, calendar) do
+    parse_date(string, calendar)
+  end
 
   defp week_notation(<<"-", year::bytes-4, "-W", week::bytes-2, "-", day::bytes-1>>, calendar) do
     return_week_date({"-", year}, week, day, calendar)
@@ -53,7 +59,9 @@ defmodule Calendrical.Parse do
     return_week_date({"", year}, week, day, calendar)
   end
 
-  defp week_notation(_string, _calendar), do: {:error, :invalid_format}
+  defp week_notation(_string, _calendar) do
+    {:error, :invalid_format}
+  end
 
   defp return_week_date({sign, year}, week, day, calendar) do
     if digits?(year) and digits?(week) and digits?(day) do
@@ -86,8 +94,13 @@ defmodule Calendrical.Parse do
     end
   end
 
-  defp digits?(<<digit, rest::binary>>) when digit in ?0..?9, do: rest == "" or digits?(rest)
-  defp digits?(_text), do: false
+  defp digits?(<<digit, rest::binary>>) when digit in ?0..?9 do
+    rest == "" or digits?(rest)
+  end
+
+  defp digits?(_text) do
+    false
+  end
 
   [match_time, guard_time, read_time] =
     quote do
@@ -145,7 +158,9 @@ defmodule Calendrical.Parse do
     end
   end
 
-  defp time_and_offset(_text), do: {:error, :invalid_format}
+  defp time_and_offset(_text) do
+    {:error, :invalid_format}
+  end
 
   defp microsecond(text) do
     case parse_microsecond(text) do
@@ -214,30 +229,53 @@ defmodule Calendrical.Parse do
     {{0, 0}, rest}
   end
 
-  defp parse_microsecond(<<head, tail::binary>>, precision, acc) when head in ?0..?9,
-    do: parse_microsecond(tail, precision + 1, <<acc::binary, head>>)
+  defp parse_microsecond(<<head, tail::binary>>, precision, acc) when head in ?0..?9 do
+    parse_microsecond(tail, precision + 1, <<acc::binary, head>>)
+  end
 
-  defp parse_microsecond(rest, precision, acc), do: {acc, precision, rest}
+  defp parse_microsecond(rest, precision, acc) do
+    {acc, precision, rest}
+  end
 
-  defp parse_offset(""), do: {nil, ""}
-  defp parse_offset("Z"), do: {0, ""}
-  defp parse_offset("-00:00"), do: :error
+  defp parse_offset("") do
+    {nil, ""}
+  end
 
-  defp parse_offset(<<?+, hour::2-bytes, ?:, min::2-bytes, rest::binary>>),
-    do: parse_offset(1, hour, min, rest)
+  defp parse_offset("Z") do
+    {0, ""}
+  end
 
-  defp parse_offset(<<?-, hour::2-bytes, ?:, min::2-bytes, rest::binary>>),
-    do: parse_offset(-1, hour, min, rest)
+  defp parse_offset("-00:00") do
+    :error
+  end
 
-  defp parse_offset(<<?+, hour::2-bytes, min::2-bytes, rest::binary>>),
-    do: parse_offset(1, hour, min, rest)
+  defp parse_offset(<<?+, hour::2-bytes, ?:, min::2-bytes, rest::binary>>) do
+    parse_offset(1, hour, min, rest)
+  end
 
-  defp parse_offset(<<?-, hour::2-bytes, min::2-bytes, rest::binary>>),
-    do: parse_offset(-1, hour, min, rest)
+  defp parse_offset(<<?-, hour::2-bytes, ?:, min::2-bytes, rest::binary>>) do
+    parse_offset(-1, hour, min, rest)
+  end
 
-  defp parse_offset(<<?+, hour::2-bytes, rest::binary>>), do: parse_offset(1, hour, "00", rest)
-  defp parse_offset(<<?-, hour::2-bytes, rest::binary>>), do: parse_offset(-1, hour, "00", rest)
-  defp parse_offset(_), do: :error
+  defp parse_offset(<<?+, hour::2-bytes, min::2-bytes, rest::binary>>) do
+    parse_offset(1, hour, min, rest)
+  end
+
+  defp parse_offset(<<?-, hour::2-bytes, min::2-bytes, rest::binary>>) do
+    parse_offset(-1, hour, min, rest)
+  end
+
+  defp parse_offset(<<?+, hour::2-bytes, rest::binary>>) do
+    parse_offset(1, hour, "00", rest)
+  end
+
+  defp parse_offset(<<?-, hour::2-bytes, rest::binary>>) do
+    parse_offset(-1, hour, "00", rest)
+  end
+
+  defp parse_offset(_) do
+    :error
+  end
 
   defp parse_offset(sign, hour, min, rest) do
     case {Integer.parse(hour), Integer.parse(min)} do

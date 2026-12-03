@@ -59,6 +59,11 @@ defmodule Calendrical.UnsupportedDateRangeError do
 
   # The range is described in words. Whatever else an exception was built
   # with is shown as it is: a message is no place to raise.
-  defp description(range) when is_binary(range), do: range
-  defp description(range), do: inspect(range)
+  defp description(range) when is_binary(range) do
+    range
+  end
+
+  defp description(range) do
+    inspect(range)
+  end
 end

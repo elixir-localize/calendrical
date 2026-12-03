@@ -99,24 +99,53 @@ defmodule Calendrical.Korean do
 
   ### Returns
 
-  * The Gregorian date of the Korean thanksgiving date for
-    the given year.
+  * `{:ok, date}` where `date` is the Gregorian date of Korean thanksgiving (Chuseok) for
+    the given year, or
+
+  * `{:error, exception}` as `gregorian_date_for_lunar/3` returns it.
 
   ### Examples
 
       iex> Calendrical.Korean.thanksgiving_for_gregorian_year(2021)
-      ~D[2021-09-21]
+      {:ok, ~D[2021-09-21]}
 
       iex> Calendrical.Korean.thanksgiving_for_gregorian_year(2022)
-      ~D[2022-09-10]
+      {:ok, ~D[2022-09-10]}
 
       iex> Calendrical.Korean.thanksgiving_for_gregorian_year(2023)
-      ~D[2023-09-29]
+      {:ok, ~D[2023-09-29]}
 
   """
-  @spec thanksgiving_for_gregorian_year(Calendar.year()) :: Date.t()
-  def thanksgiving_for_gregorian_year(gregorian_year) when is_integer(gregorian_year) do
+  @spec thanksgiving_for_gregorian_year(Calendar.year()) ::
+          {:ok, Date.t()} | {:error, Exception.t()}
+  def thanksgiving_for_gregorian_year(gregorian_year) do
     gregorian_date_for_lunar(gregorian_year, @thanksgiving_month, @thanksgiving_day)
+  end
+
+  @doc """
+  Returns the Gregorian date of Korean thanksgiving (Chuseok) for a given Gregorian year,
+  as `thanksgiving_for_gregorian_year/1` does, or raises.
+
+  ### Arguments
+
+  * `gregorian_year` is any year in the Gregorian calendar.
+
+  ### Returns
+
+  * The `t:Date.t/0` of Korean thanksgiving (Chuseok).
+
+  Raises the exception `gregorian_date_for_lunar/3` returns.
+
+  ### Examples
+
+      iex> {:ok, date} = Calendrical.Korean.thanksgiving_for_gregorian_year(2023)
+      iex> Calendrical.Korean.thanksgiving_for_gregorian_year!(2023) == date
+      true
+
+  """
+  @spec thanksgiving_for_gregorian_year!(Calendar.year()) :: Date.t()
+  def thanksgiving_for_gregorian_year!(gregorian_year) do
+    Calendrical.Calendar.Lunisolar.unwrap!(thanksgiving_for_gregorian_year(gregorian_year))
   end
 
   @doc false

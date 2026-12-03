@@ -15,9 +15,11 @@ defmodule Calendrical.Compiler do
   def create_calendar(calendar_module, calendar_type, options)
       when calendar_type in [:month, :week] do
     maker =
-      if calendar_type == :month,
-        do: Calendrical.Calendar.Shifted,
-        else: Calendrical.Calendar.Weeks
+      if calendar_type == :month do
+        Calendrical.Calendar.Shifted
+      else
+        Calendrical.Calendar.Weeks
+      end
 
     contents =
       quote do

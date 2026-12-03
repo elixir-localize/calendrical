@@ -105,7 +105,9 @@ defmodule Calendrical.Islamic.Observational do
 
   """
   @spec location() :: Geo.PointZ.t()
-  def location, do: @cairo
+  def location do
+    @cairo
+  end
 
   @doc """
   Returns the observational Hijri date in effect at a given instant, under a
@@ -148,6 +150,10 @@ defmodule Calendrical.Islamic.Observational do
   * `{:error, %Calendrical.NoDuskError{}}` where the sun does not set, or
     nightfall does not occur, at the location on that day.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for a `datetime`
+    that is not a `t:DateTime.t/0` or `options` that are not a keyword
+    list.
+
   ### Examples
 
       iex> {:ok, date} = Calendrical.Islamic.Observational.date_at(~U[2025-03-01 06:00:00Z])
@@ -156,8 +162,18 @@ defmodule Calendrical.Islamic.Observational do
 
   """
   @spec date_at(DateTime.t(), Keyword.t()) :: {:ok, Date.t()} | {:error, Exception.t()}
-  def date_at(%DateTime{} = datetime, options \\ []) do
+  def date_at(datetime, options \\ [])
+
+  def date_at(%DateTime{} = datetime, options) when is_list(options) do
     Calendrical.DayStart.date_at(datetime, __MODULE__, location(), 2 * 60 * 60, options)
+  end
+
+  def date_at(%DateTime{}, options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :options, options)}
+  end
+
+  def date_at(datetime, _options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :datetime, datetime)}
   end
 
   @doc """
@@ -290,7 +306,7 @@ defmodule Calendrical.Islamic.Observational do
   def days_in_month(year, month) when month in 1..12 do
     case month_length(year, month) do
       {:ok, days} -> days
-      {:error, exception} -> {:error, %{exception | calendar: __MODULE__}}
+      {:error, exception} -> {:error, Calendrical.exception_with(exception, calendar: __MODULE__)}
     end
   end
 
@@ -330,7 +346,9 @@ defmodule Calendrical.Islamic.Observational do
     end
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 
@@ -405,7 +423,9 @@ defmodule Calendrical.Islamic.Observational do
   # The ISO day number of the first day of (year, month). Months > 12
   # roll over into the next year so that `days_in_month/2` can compute
   # the length of month 12 by asking for month 13.
-  defp first_day_of_month(year, 13), do: first_day_of_month(year + 1, 1)
+  defp first_day_of_month(year, 13) do
+    first_day_of_month(year + 1, 1)
+  end
 
   defp first_day_of_month(year, month) when month in 1..12 do
     case find_first_day_of_month(year, month) do
@@ -447,7 +467,9 @@ defmodule Calendrical.Islamic.Observational do
     )
   end
 
-  defp find_first_day_of_month(year, 13), do: find_first_day_of_month(year + 1, 1)
+  defp find_first_day_of_month(year, 13) do
+    find_first_day_of_month(year + 1, 1)
+  end
 
   # A month's first day is kept once found (`Calendrical.YearCache`); the
   # crescent search it starts from is kept too, but finding where that

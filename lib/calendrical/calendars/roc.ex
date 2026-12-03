@@ -53,7 +53,9 @@ defmodule Calendrical.Roc do
 
   """
   @spec gregorian_offset() :: 1911
-  def gregorian_offset, do: @gregorian_offset
+  def gregorian_offset do
+    @gregorian_offset
+  end
 
   @doc """
   Returns the Gregorian year corresponding to the given ROC year.
@@ -66,14 +68,28 @@ defmodule Calendrical.Roc do
 
   * An integer Gregorian year (1911 more than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Roc.gregorian_year(115)
       2026
 
   """
-  @spec gregorian_year(year) :: integer()
-  def gregorian_year(roc_year) when is_integer(roc_year), do: roc_year + @gregorian_offset
+  @spec gregorian_year(year) :: integer() | {:error, Exception.t()}
+  def gregorian_year(roc_year) when is_integer(roc_year) do
+    roc_year + @gregorian_offset
+  end
+
+  def gregorian_year(roc_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :gregorian_year, 1},
+       argument: :roc_year,
+       value: roc_year
+     )}
+  end
 
   @doc """
   Returns the ROC year corresponding to the given Gregorian year.
@@ -86,15 +102,28 @@ defmodule Calendrical.Roc do
 
   * An integer ROC year (1911 less than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Roc.roc_year(2026)
       115
 
   """
-  @spec roc_year(integer()) :: year
-  def roc_year(gregorian_year) when is_integer(gregorian_year),
-    do: gregorian_year - @gregorian_offset
+  @spec roc_year(integer()) :: year | {:error, Exception.t()}
+  def roc_year(gregorian_year) when is_integer(gregorian_year) do
+    gregorian_year - @gregorian_offset
+  end
+
+  def roc_year(gregorian_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :roc_year, 1},
+       argument: :gregorian_year,
+       value: gregorian_year
+     )}
+  end
 
   # ── Configuration overrides ──────────────────────────────────────────────
 
@@ -193,7 +222,9 @@ defmodule Calendrical.Roc do
     Calendrical.Gregorian.valid_date?(gregorian_year(year), month, day)
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 

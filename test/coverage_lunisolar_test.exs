@@ -18,9 +18,13 @@ defmodule Calendrical.Coverage.LunisolarTest do
   # Beijing observation point and Chinese epoch, as used by
   # Calendrical.Chinese, for exercising the Lunisolar base module
   # directly.
-  defp location(iso_days), do: Calendrical.Chinese.location(iso_days)
+  defp location(iso_days) do
+    Calendrical.Chinese.location(iso_days)
+  end
 
-  defp epoch, do: Calendrical.Chinese.epoch()
+  defp epoch do
+    Calendrical.Chinese.epoch()
+  end
 
   describe "cycle_and_year/1 and elapsed_years/2" do
     test "cycle_and_year/1 returns the sexagesimal cycle and cyclic year" do
@@ -86,26 +90,26 @@ defmodule Calendrical.Coverage.LunisolarTest do
 
   describe "Chinese festivals and gregorian_date_for_lunar/3" do
     test "new_year_for_gregorian_year/1 across multiple years" do
-      assert Chinese.new_year_for_gregorian_year(2024) == ~D[2024-02-10]
-      assert Chinese.new_year_for_gregorian_year(2025) == ~D[2025-01-29]
-      assert Chinese.new_year_for_gregorian_year(2026) == ~D[2026-02-17]
+      assert Chinese.new_year_for_gregorian_year!(2024) == ~D[2024-02-10]
+      assert Chinese.new_year_for_gregorian_year!(2025) == ~D[2025-01-29]
+      assert Chinese.new_year_for_gregorian_year!(2026) == ~D[2026-02-17]
     end
 
     test "dragon_festival_for_gregorian_year/1 across multiple years" do
-      assert Chinese.dragon_festival_for_gregorian_year(2024) == ~D[2024-06-10]
-      assert Chinese.dragon_festival_for_gregorian_year(2025) == ~D[2025-05-31]
-      assert Chinese.dragon_festival_for_gregorian_year(2026) == ~D[2026-06-19]
+      assert Chinese.dragon_festival_for_gregorian_year!(2024) == ~D[2024-06-10]
+      assert Chinese.dragon_festival_for_gregorian_year!(2025) == ~D[2025-05-31]
+      assert Chinese.dragon_festival_for_gregorian_year!(2026) == ~D[2026-06-19]
     end
 
     test "gregorian_date_for_lunar/3 with a leap month" do
-      assert Chinese.gregorian_date_for_lunar(2025, {6, :leap}, 1) == ~D[2025-07-25]
+      assert Chinese.gregorian_date_for_lunar!(2025, {6, :leap}, 1) == ~D[2025-07-25]
     end
 
     # A lunar date the year lacks raises rather than naming another date.
     test "gregorian_date_for_lunar/3 raises for a date the lunar year lacks" do
       for {month, day} <- [{1, 30}, {1, 40}, {13, 1}, {0, 1}, {{2, :leap}, 1}] do
         assert_raise Calendrical.InvalidDateError, fn ->
-          Chinese.gregorian_date_for_lunar(2024, month, day)
+          Chinese.gregorian_date_for_lunar!(2024, month, day)
         end
       end
     end
@@ -132,10 +136,10 @@ defmodule Calendrical.Coverage.LunisolarTest do
 
     test "leap_month/1 and traditional_leap_month/1" do
       assert Chinese.leap_month(4662) == 7
-      assert Chinese.leap_month(4663) == nil
+      assert is_nil(Chinese.leap_month(4663))
       assert Chinese.leap_month(4662) == 7
       assert Chinese.traditional_leap_month(4662) == 6
-      assert Chinese.traditional_leap_month(4663) == nil
+      assert is_nil(Chinese.traditional_leap_month(4663))
       assert Chinese.traditional_leap_month(4662) == 6
     end
   end
@@ -262,19 +266,19 @@ defmodule Calendrical.Coverage.LunisolarTest do
 
   describe "Korean festivals and gregorian_date_for_lunar/3" do
     test "new_year_for_gregorian_year/1 across multiple years" do
-      assert Korean.new_year_for_gregorian_year(2024) == ~D[2024-02-10]
-      assert Korean.new_year_for_gregorian_year(2025) == ~D[2025-01-29]
-      assert Korean.new_year_for_gregorian_year(2026) == ~D[2026-02-17]
+      assert Korean.new_year_for_gregorian_year!(2024) == ~D[2024-02-10]
+      assert Korean.new_year_for_gregorian_year!(2025) == ~D[2025-01-29]
+      assert Korean.new_year_for_gregorian_year!(2026) == ~D[2026-02-17]
     end
 
     test "thanksgiving_for_gregorian_year/1 across multiple years" do
-      assert Korean.thanksgiving_for_gregorian_year(2024) == ~D[2024-09-17]
-      assert Korean.thanksgiving_for_gregorian_year(2025) == ~D[2025-10-06]
-      assert Korean.thanksgiving_for_gregorian_year(2026) == ~D[2026-09-25]
+      assert Korean.thanksgiving_for_gregorian_year!(2024) == ~D[2024-09-17]
+      assert Korean.thanksgiving_for_gregorian_year!(2025) == ~D[2025-10-06]
+      assert Korean.thanksgiving_for_gregorian_year!(2026) == ~D[2026-09-25]
     end
 
     test "gregorian_date_for_lunar/3 with a leap month" do
-      assert Korean.gregorian_date_for_lunar(2025, {6, :leap}, 1) == ~D[2025-07-25]
+      assert Korean.gregorian_date_for_lunar!(2025, {6, :leap}, 1) == ~D[2025-07-25]
     end
   end
 
@@ -289,7 +293,7 @@ defmodule Calendrical.Coverage.LunisolarTest do
       assert Korean.leap_month(4358) == 7
       assert Korean.leap_month(4358) == 7
       assert Korean.traditional_leap_month(4358) == 6
-      assert Korean.traditional_leap_month(4359) == nil
+      assert is_nil(Korean.traditional_leap_month(4359))
       assert Korean.traditional_leap_month(4358) == 6
     end
   end
@@ -420,7 +424,7 @@ defmodule Calendrical.Coverage.LunisolarTest do
       assert LunarJapanese.leap_month(1381) == 7
       assert LunarJapanese.leap_month(1381) == 7
       assert LunarJapanese.traditional_leap_month(1381) == 6
-      assert LunarJapanese.traditional_leap_month(1382) == nil
+      assert is_nil(LunarJapanese.traditional_leap_month(1382))
       assert LunarJapanese.traditional_leap_month(1381) == 6
     end
 
@@ -478,9 +482,9 @@ defmodule Calendrical.Coverage.LunisolarTest do
 
   describe "LunarJapanese conversions and new moons" do
     test "gregorian_date_for_lunar/3 and new_year_for_gregorian_year/1" do
-      assert LunarJapanese.gregorian_date_for_lunar(2021, 1, 1) == ~D[2021-02-12]
-      assert LunarJapanese.new_year_for_gregorian_year(2026) == ~D[2026-02-17]
-      assert LunarJapanese.new_year_for_gregorian_year(1855) == ~D[1855-02-17]
+      assert LunarJapanese.gregorian_date_for_lunar!(2021, 1, 1) == ~D[2021-02-12]
+      assert LunarJapanese.new_year_for_gregorian_year!(2026) == ~D[2026-02-17]
+      assert LunarJapanese.new_year_for_gregorian_year!(1855) == ~D[1855-02-17]
     end
 
     test "new_moon_before/1 and new_moon_on_or_after/1" do
@@ -536,7 +540,7 @@ defmodule Calendrical.Coverage.LunisolarTest do
 
     test "gregorian_date_for_lunar/5" do
       assert Lunisolar.gregorian_date_for_lunar(2026, 1, 1, epoch(), &location/1) ==
-               {2026, 2, 17}
+               {:ok, {2026, 2, 17}}
     end
 
     test "lunar_month_of_year/5 returns the leap tuple for the intercalary" do
@@ -547,7 +551,7 @@ defmodule Calendrical.Coverage.LunisolarTest do
       assert Lunisolar.leap_year?(4662, epoch(), &location/1)
       refute Lunisolar.leap_year?(4663, epoch(), &location/1)
       assert Lunisolar.leap_month(4662, epoch(), &location/1) == 7
-      assert Lunisolar.leap_month(4663, epoch(), &location/1) == nil
+      assert is_nil(Lunisolar.leap_month(4663, epoch(), &location/1))
       assert Lunisolar.leap_month?(78, 42, 7, epoch(), &location/1)
     end
 

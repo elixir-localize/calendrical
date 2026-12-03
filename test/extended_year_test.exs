@@ -181,7 +181,12 @@ defmodule Calendrical.ExtendedYearTest do
             calendar.extended_year(next.year, next.month, next.day) -
               calendar.extended_year(day.year, day.month, day.day)
 
-          assert step == if(day.year == next.year, do: 0, else: 1),
+          assert step ==
+                   (if day.year == next.year do
+                      0
+                    else
+                      1
+                    end),
                  "#{inspect(day)} then #{inspect(next)}"
         end)
       end

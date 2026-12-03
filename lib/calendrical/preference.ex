@@ -175,8 +175,9 @@ defmodule Calendrical.Preference do
   calendar is built into Calendrical and always available).
 
   """
-  def calendar_from_territory(territory) when is_atom(territory) do
-    with {:ok, preferences} <- preferences_for_territory(territory),
+  def calendar_from_territory(territory) do
+    with {:ok, territory} <- Localize.validate_territory(territory),
+         {:ok, preferences} <- preferences_for_territory(territory),
          {:ok, calendar_module} <- find_calendar(preferences) do
       if calendar_module == Calendrical.default_calendar() do
         Calendrical.calendar_for_territory(territory)
@@ -362,8 +363,13 @@ defmodule Calendrical.Preference do
     end
   end
 
-  defp override(nil), do: :none
-  defp override(module), do: {:ok, module}
+  defp override(nil) do
+    :none
+  end
+
+  defp override(module) do
+    {:ok, module}
+  end
 
   # The calendar modules of CLDR's calendar types: the table
   # `Calendrical.calendar_from_cldr_calendar_type/1` resolves a `-u-ca-` or

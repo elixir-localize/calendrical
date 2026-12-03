@@ -31,13 +31,13 @@ defmodule Calendrical.DatesInGregorianYearTest do
   test "a date only valid in leap years occurs zero times in other Gregorian years" do
     # A 13th Hebrew month exists only in leap years; 5787 is leap and
     # its 13th month, Elul, falls in Gregorian 2027.
-    assert Calendrical.Hebrew.dates_in_gregorian_year(2026, 13, 10) == []
+    assert [] = Calendrical.Hebrew.dates_in_gregorian_year(2026, 13, 10)
 
     assert Calendrical.Hebrew.dates_in_gregorian_year(2027, 13, 10) ==
              [Date.new!(5787, 13, 10, Calendrical.Hebrew)]
 
     # The Coptic epagomenal leap day (13, 6) exists only in leap years.
-    assert Calendrical.Coptic.dates_in_gregorian_year(2026, 13, 6) == []
+    assert [] = Calendrical.Coptic.dates_in_gregorian_year(2026, 13, 6)
 
     assert Calendrical.Coptic.dates_in_gregorian_year(2027, 13, 6) ==
              [Date.new!(1743, 13, 6, Calendrical.Coptic)]
@@ -47,7 +47,7 @@ defmodule Calendrical.DatesInGregorianYearTest do
     # 2026-W01-1 is 2025-12-29 and 2027-W01-1 is 2027-01-04, so no
     # ISO week-1 Monday falls inside Gregorian 2026 at all; the
     # following Gregorian year holds exactly one.
-    assert Calendrical.ISOWeek.dates_in_gregorian_year(2026, 1, 1) == []
+    assert [] = Calendrical.ISOWeek.dates_in_gregorian_year(2026, 1, 1)
 
     assert Calendrical.ISOWeek.dates_in_gregorian_year(2027, 1, 1) ==
              [Date.new!(2027, 1, 1, Calendrical.ISOWeek)]

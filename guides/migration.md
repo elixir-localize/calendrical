@@ -388,6 +388,15 @@ iex> Calendrical.first_day_for_locale("en-u-fw-mon")
 {:ok, 1}
 ```
 
+The `Calendrical.Ecclesiastical` functions and the lunisolar calendars' `gregorian_date_for_lunar/3`, `new_year_for_gregorian_year/1` and festival functions also return `{:ok, value}` from 2.6, and each has a variant ending in `!` that returns the bare value or raises:
+
+```elixir
+iex> Calendrical.Ecclesiastical.easter_sunday(2024)
+{:ok, ~D[2024-03-31 Calendrical.Gregorian]}
+iex> Calendrical.Ecclesiastical.easter_sunday!(2024)
+~D[2024-03-31 Calendrical.Gregorian]
+```
+
 ### Calendar creation
 
 ```elixir

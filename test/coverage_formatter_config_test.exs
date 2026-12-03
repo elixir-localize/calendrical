@@ -370,5 +370,7 @@ defmodule Calendrical.Coverage.FormatterConfigTest do
     end
   end
 
-  defp composite_reason({:error, %Calendrical.InvalidCompositeError{reason: reason}}), do: reason
+  defp composite_reason({:error, %Calendrical.InvalidCompositeError{reason: reason}}) do
+    reason
+  end
 end

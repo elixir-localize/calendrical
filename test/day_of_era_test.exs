@@ -33,8 +33,9 @@ defmodule Calendrical.DayOfEraTest do
     date
   end
 
-  defp day_of_era(%{year: year, month: month, day: day, calendar: calendar}),
-    do: calendar.day_of_era(year, month, day)
+  defp day_of_era(%{year: year, month: month, day: day, calendar: calendar}) do
+    calendar.day_of_era(year, month, day)
+  end
 
   for calendar <- @calendars do
     test "#{inspect(calendar)} counts each era's days in its calendar years" do

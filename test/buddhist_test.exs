@@ -57,7 +57,7 @@ defmodule Calendrical.BuddhistTest do
       for _ <- 1..100 do
         iso_days = Enum.random(-200_000..900_000)
         gregorian = Date.from_gregorian_days(iso_days)
-        gregorian = %{gregorian | calendar: Calendrical.Gregorian}
+        gregorian = Date.convert!(gregorian, Calendrical.Gregorian)
 
         {:ok, buddhist} = Date.convert(gregorian, Buddhist)
         {:ok, back} = Date.convert(buddhist, Calendrical.Gregorian)

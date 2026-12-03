@@ -183,7 +183,13 @@ defmodule Calendrical.JulianVariantsTest do
             {~D[1700-09-01 Calendrical.Julian], 7209},
             {~D[1453-05-29 Calendrical.Julian], 6961}
           ] do
-        assert julian.year + if(julian.month >= 9, do: 5509, else: 5508) == year_of_the_world
+        assert julian.year +
+                 (if julian.month >= 9 do
+                    5509
+                  else
+                    5508
+                  end) == year_of_the_world
+
         assert Date.convert!(julian, Sept1).year + 5508 == year_of_the_world, inspect(julian)
       end
     end
@@ -207,13 +213,25 @@ defmodule Calendrical.JulianVariantsTest do
   # begins in, and the days from the new-year day on are of the year after,
   # where it takes the number of the Julian year it ends in. The Julian
   # calendar has no year 0.
-  defp numbered({julian_year, month, day}, new_year, :beginning) when {month, day} < new_year,
-    do: if(julian_year == 1, do: -1, else: julian_year - 1)
+  defp numbered({julian_year, month, day}, new_year, :beginning) when {month, day} < new_year do
+    if julian_year == 1 do
+      -1
+    else
+      julian_year - 1
+    end
+  end
 
-  defp numbered({julian_year, month, day}, new_year, :ending) when {month, day} >= new_year,
-    do: if(julian_year == -1, do: 1, else: julian_year + 1)
+  defp numbered({julian_year, month, day}, new_year, :ending) when {month, day} >= new_year do
+    if julian_year == -1 do
+      1
+    else
+      julian_year + 1
+    end
+  end
 
-  defp numbered({julian_year, _month, _day}, _new_year, _numbering), do: julian_year
+  defp numbered({julian_year, _month, _day}, _new_year, _numbering) do
+    julian_year
+  end
 
   # The counted month and day of a Julian month and day: month 1 begins
   # on the new-year day, and a new-year day within a month splits it
@@ -598,7 +616,12 @@ defmodule Calendrical.JulianVariantsTest do
         {year_of_era, era} = variant.year_of_era(year, month, day)
         calendar_year = year
 
-        assert calendar_year == if(era == 1, do: year_of_era, else: -year_of_era),
+        assert calendar_year ==
+                 (if era == 1 do
+                    year_of_era
+                  else
+                    -year_of_era
+                  end),
                "#{inspect(variant)} #{iso}"
 
         assert {_day, ^era} = variant.day_of_era(year, month, day)

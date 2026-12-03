@@ -34,8 +34,15 @@ defmodule Calendrical.Composite.Era do
   # date's segment, the calendar's own count stands and nothing more is
   # asked.
   defp count_of_era(segments, index, {year, month, day}, count, era) do
-    back = if index > 0, do: era_through_change(segments, index, era)
-    on = if index < length(segments) - 1, do: era_through_change(segments, index + 1, era)
+    back =
+      if index > 0 do
+        era_through_change(segments, index, era)
+      end
+
+    on =
+      if index < length(segments) - 1 do
+        era_through_change(segments, index + 1, era)
+      end
 
     if is_nil(back) and is_nil(on) do
       count
@@ -43,16 +50,20 @@ defmodule Calendrical.Composite.Era do
       %{calendar: calendar} = segment = Enum.at(segments, index)
       iso_days = calendar.date_to_iso_days(year, month, day)
 
-      if counts_on?(calendar, segment, iso_days, count, era),
-        do: counted_on(back, segments, index, era, iso_days, count),
-        else: counted_back(on, segments, index, era, iso_days, count)
+      if counts_on?(calendar, segment, iso_days, count, era) do
+        counted_on(back, segments, index, era, iso_days, count)
+      else
+        counted_back(on, segments, index, era, iso_days, count)
+      end
     end
   end
 
   # A day of an era counted on from its first day: the count on the last
   # day of the earliest segment the era runs back through, and the days
   # since. The calendar's own count where the era begins in its segment.
-  defp counted_on(nil, _segments, _index, _era, _iso_days, count), do: count
+  defp counted_on(nil, _segments, _index, _era, _iso_days, count) do
+    count
+  end
 
   defp counted_on(
          {last, count_on_last, _first, _count_on_first},
@@ -69,7 +80,9 @@ defmodule Calendrical.Composite.Era do
   # A day of an era counted back from its last day: the count on the
   # first day of the latest segment the era runs on through, and the days
   # to it. The calendar's own count where the era ends in its segment.
-  defp counted_back(nil, _segments, _index, _era, _iso_days, count), do: count
+  defp counted_back(nil, _segments, _index, _era, _iso_days, count) do
+    count
+  end
 
   defp counted_back(
          {_last, _count_on_last, first, count_on_first},
@@ -87,7 +100,9 @@ defmodule Calendrical.Composite.Era do
   # the segment at `index`, and its calendar's count on that day, or
   # `reached` when the era does not run back through the change of
   # calendar the segment begins with.
-  defp era_start(_segments, 0, _era, reached), do: reached
+  defp era_start(_segments, 0, _era, reached) do
+    reached
+  end
 
   defp era_start(segments, index, era, reached) do
     case era_through_change(segments, index, era) do
@@ -101,7 +116,9 @@ defmodule Calendrical.Composite.Era do
 
   # The first day of the latest segment the era runs on through from the
   # segment at `index`, and its calendar's count on that day.
-  defp era_end(segments, index, _era, reached) when index >= length(segments) - 1, do: reached
+  defp era_end(segments, index, _era, reached) when index >= length(segments) - 1 do
+    reached
+  end
 
   defp era_end(segments, index, era, reached) do
     case era_through_change(segments, index + 1, era) do
@@ -149,7 +166,12 @@ defmodule Calendrical.Composite.Era do
   # which: the neighbour in the calendar's own segment where it has one,
   # and the other where that one is a day of another era.
   defp counts_on?(calendar, %{last: last}, iso_days, count, era) do
-    {near, far} = if is_nil(last) or iso_days < last, do: {1, -1}, else: {-1, 1}
+    {near, far} =
+      if is_nil(last) or iso_days < last do
+        {1, -1}
+      else
+        {-1, 1}
+      end
 
     case member_day_of_era(calendar, iso_days + near) do
       {neighbour, ^era} ->

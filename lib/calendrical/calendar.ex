@@ -15,7 +15,9 @@ defmodule Calendrical.Calendar do
           cldr_calendar_type: :gregorian
 
         @impl Calendar
-        def leap_year?(year), do: rem(year, 4) == 0
+        def leap_year?(year) do
+          rem(year, 4) == 0
+        end
 
         @impl true
         def date_to_iso_days(year, month, day) do
@@ -379,7 +381,9 @@ defmodule Calendrical.Calendar do
 
       """
       @impl Calendrical
-      def info, do: @info
+      def info do
+        @info
+      end
     end
   end
 
@@ -437,7 +441,9 @@ defmodule Calendrical.Calendar do
           Calendrical.Calendar.day_in_month?(day, days_in_month(year, month))
       end
 
-      def valid_date?(_year, _month, _day), do: false
+      def valid_date?(_year, _month, _day) do
+        false
+      end
     end
   end
 
@@ -476,11 +482,17 @@ defmodule Calendrical.Calendar do
       # answers by counting the year's days.
       if @months_in_ordinary_year == @months_in_leap_year do
         @impl true
-        def months_in_year(_year), do: @months_in_ordinary_year
+        def months_in_year(_year) do
+          @months_in_ordinary_year
+        end
       else
         @impl true
         def months_in_year(year) do
-          if leap_year?(year), do: @months_in_leap_year, else: @months_in_ordinary_year
+          if leap_year?(year) do
+            @months_in_leap_year
+          else
+            @months_in_ordinary_year
+          end
         end
       end
 

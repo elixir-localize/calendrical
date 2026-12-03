@@ -86,7 +86,9 @@ defmodule Calendrical.Indian do
 
   """
   @spec gregorian_offset() :: 78
-  def gregorian_offset, do: @gregorian_offset
+  def gregorian_offset do
+    @gregorian_offset
+  end
 
   @doc """
   Returns the Gregorian year corresponding to the given Saka year.
@@ -99,14 +101,28 @@ defmodule Calendrical.Indian do
 
   * An integer Gregorian year (78 more than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Indian.gregorian_year(1947)
       2025
 
   """
-  @spec gregorian_year(year) :: integer()
-  def gregorian_year(saka_year) when is_integer(saka_year), do: saka_year + @gregorian_offset
+  @spec gregorian_year(year) :: integer() | {:error, Exception.t()}
+  def gregorian_year(saka_year) when is_integer(saka_year) do
+    saka_year + @gregorian_offset
+  end
+
+  def gregorian_year(saka_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :gregorian_year, 1},
+       argument: :saka_year,
+       value: saka_year
+     )}
+  end
 
   @doc """
   Returns the Saka year corresponding to the given Gregorian year.
@@ -119,15 +135,28 @@ defmodule Calendrical.Indian do
 
   * An integer Saka year (78 less than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Indian.saka_year(2025)
       1947
 
   """
-  @spec saka_year(integer()) :: year
-  def saka_year(gregorian_year) when is_integer(gregorian_year),
-    do: gregorian_year - @gregorian_offset
+  @spec saka_year(integer()) :: year | {:error, Exception.t()}
+  def saka_year(gregorian_year) when is_integer(gregorian_year) do
+    gregorian_year - @gregorian_offset
+  end
+
+  def saka_year(gregorian_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :saka_year, 1},
+       argument: :gregorian_year,
+       value: gregorian_year
+     )}
+  end
 
   # ── Configuration overrides ──────────────────────────────────────────────
 
@@ -194,7 +223,13 @@ defmodule Calendrical.Indian do
   @impl true
   @spec days_in_month(year, month) :: 30..31 | {:error, Exception.t()}
   def days_in_month(year, month) when month in 1..12 do
-    table = if leap_year?(year), do: @month_lengths_leap, else: @month_lengths_ordinary
+    table =
+      if leap_year?(year) do
+        @month_lengths_leap
+      else
+        @month_lengths_ordinary
+      end
+
     elem(table, month - 1)
   end
 
@@ -234,7 +269,9 @@ defmodule Calendrical.Indian do
     day <= days_in_month(year, month)
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 
@@ -316,7 +353,11 @@ defmodule Calendrical.Indian do
     g_year = gregorian_year(saka_year)
 
     chaitra_day =
-      if Calendrical.Gregorian.leap_year?(g_year), do: 21, else: 22
+      if Calendrical.Gregorian.leap_year?(g_year) do
+        21
+      else
+        22
+      end
 
     Calendrical.Gregorian.date_to_iso_days(g_year, 3, chaitra_day)
   end
@@ -327,11 +368,19 @@ defmodule Calendrical.Indian do
   # offset integer-typed under dialyzer; a higher-order fold types
   # its accumulator as any().
   defp month_offset(year, month) do
-    table = if leap_year?(year), do: @month_lengths_leap, else: @month_lengths_ordinary
+    table =
+      if leap_year?(year) do
+        @month_lengths_leap
+      else
+        @month_lengths_ordinary
+      end
+
     sum_month_lengths(table, month - 1, 0, 0)
   end
 
-  defp sum_month_lengths(_table, count, count, sum), do: sum
+  defp sum_month_lengths(_table, count, count, sum) do
+    sum
+  end
 
   defp sum_month_lengths(table, count, index, sum) do
     sum_month_lengths(table, count, index + 1, sum + elem(table, index))
@@ -340,7 +389,12 @@ defmodule Calendrical.Indian do
   # Find the (month, day_of_month) for the given 1-based day_of_year
   # within the given Saka year.
   defp month_and_day(year, day_of_year) do
-    table = if leap_year?(year), do: @month_lengths_leap, else: @month_lengths_ordinary
+    table =
+      if leap_year?(year) do
+        @month_lengths_leap
+      else
+        @month_lengths_ordinary
+      end
 
     Enum.reduce_while(1..12, day_of_year, fn month, remaining ->
       length = elem(table, month - 1)

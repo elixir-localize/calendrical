@@ -14,7 +14,7 @@ defmodule Calendrical.RequiredCallbacksTest do
   use ExUnit.Case, async: true
 
   test "the behaviour has no optional callbacks" do
-    assert Calendrical.behaviour_info(:optional_callbacks) == []
+    assert [] = Calendrical.behaviour_info(:optional_callbacks)
   end
 
   describe "the defaults" do

@@ -5,6 +5,11 @@ defmodule Calendrical.EcclesiasticalTest do
 
   alias Calendrical.Ecclesiastical
 
+  @functions ~w(easter_sunday good_friday pentecost advent orthodox_easter_sunday
+                 orthodox_good_friday orthodox_pentecost orthodox_advent christmas epiphany
+                 eastern_orthodox_christmas coptic_christmas astronomical_easter_sunday
+                 astronomical_good_friday paschal_full_moon)a
+
   # ── Western Easter (Gregorian computus) ────────────────────────────────
 
   describe "easter_sunday/1" do
@@ -22,25 +27,25 @@ defmodule Calendrical.EcclesiasticalTest do
       ]
 
       for {year, expected} <- cases do
-        result = Ecclesiastical.easter_sunday(year)
-        result_iso = %{result | calendar: Calendar.ISO}
+        result = Ecclesiastical.easter_sunday!(year)
+        result_iso = Date.convert!(result, Calendar.ISO)
         assert result_iso == expected, "Year #{year}: got #{result_iso}, expected #{expected}"
       end
     end
 
     test "always returns a Sunday in Calendrical.Gregorian" do
       for year <- 2000..2030 do
-        date = Ecclesiastical.easter_sunday(year)
+        date = Ecclesiastical.easter_sunday!(year)
         assert date.calendar == Calendrical.Gregorian
-        iso = %{date | calendar: Calendar.ISO}
+        iso = Date.convert!(date, Calendar.ISO)
         assert Date.day_of_week(iso) == 7
       end
     end
 
     test "Easter falls between March 22 and April 25 (inclusive)" do
       for year <- 1900..2100 do
-        date = Ecclesiastical.easter_sunday(year)
-        iso = %{date | calendar: Calendar.ISO}
+        date = Ecclesiastical.easter_sunday!(year)
+        iso = Date.convert!(date, Calendar.ISO)
         early = Date.new!(year, 3, 22)
         late = Date.new!(year, 4, 25)
         assert Date.compare(iso, early) in [:eq, :gt]
@@ -52,17 +57,17 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "good_friday/1" do
     test "is exactly 2 days before easter_sunday/1" do
       for year <- 2000..2030 do
-        gf = Ecclesiastical.good_friday(year)
-        es = Ecclesiastical.easter_sunday(year)
+        gf = Ecclesiastical.good_friday!(year)
+        es = Ecclesiastical.easter_sunday!(year)
         assert Date.diff(es, gf) == 2
       end
     end
 
     test "always returns a Friday in Calendrical.Gregorian" do
       for year <- 2000..2030 do
-        date = Ecclesiastical.good_friday(year)
+        date = Ecclesiastical.good_friday!(year)
         assert date.calendar == Calendrical.Gregorian
-        iso = %{date | calendar: Calendar.ISO}
+        iso = Date.convert!(date, Calendar.ISO)
         assert Date.day_of_week(iso) == 5
       end
     end
@@ -73,16 +78,16 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "orthodox_easter_sunday/1" do
     test "returns dates in Calendrical.Julian" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.orthodox_easter_sunday(year)
+        date = Ecclesiastical.orthodox_easter_sunday!(year)
         assert date.calendar == Calendrical.Julian
       end
     end
 
     test "always returns a Sunday" do
       for year <- 2000..2030 do
-        date = Ecclesiastical.orthodox_easter_sunday(year)
+        date = Ecclesiastical.orthodox_easter_sunday!(year)
         {:ok, gregorian} = Date.convert(date, Calendrical.Gregorian)
-        iso = %{gregorian | calendar: Calendar.ISO}
+        iso = Date.convert!(gregorian, Calendar.ISO)
         assert Date.day_of_week(iso) == 7
       end
     end
@@ -95,7 +100,7 @@ defmodule Calendrical.EcclesiasticalTest do
       ]
 
       for {year, expected} <- cases do
-        assert Ecclesiastical.orthodox_easter_sunday(year) == expected
+        assert Ecclesiastical.orthodox_easter_sunday!(year) == expected
       end
     end
 
@@ -112,9 +117,9 @@ defmodule Calendrical.EcclesiasticalTest do
       ]
 
       for {year, expected} <- cases do
-        date = Ecclesiastical.orthodox_easter_sunday(year)
+        date = Ecclesiastical.orthodox_easter_sunday!(year)
         {:ok, gregorian} = Date.convert(date, Calendrical.Gregorian)
-        result_iso = %{gregorian | calendar: Calendar.ISO}
+        result_iso = Date.convert!(gregorian, Calendar.ISO)
         assert result_iso == expected, "Year #{year}: got #{result_iso}, expected #{expected}"
       end
     end
@@ -123,18 +128,18 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "orthodox_good_friday/1" do
     test "is exactly 2 days before orthodox_easter_sunday/1" do
       for year <- 2000..2030 do
-        gf = Ecclesiastical.orthodox_good_friday(year)
-        es = Ecclesiastical.orthodox_easter_sunday(year)
+        gf = Ecclesiastical.orthodox_good_friday!(year)
+        es = Ecclesiastical.orthodox_easter_sunday!(year)
         assert Date.diff(es, gf) == 2
       end
     end
 
     test "always returns a Friday in Calendrical.Julian" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.orthodox_good_friday(year)
+        date = Ecclesiastical.orthodox_good_friday!(year)
         assert date.calendar == Calendrical.Julian
         {:ok, gregorian} = Date.convert(date, Calendrical.Gregorian)
-        iso = %{gregorian | calendar: Calendar.ISO}
+        iso = Date.convert!(gregorian, Calendar.ISO)
         assert Date.day_of_week(iso) == 5
       end
     end
@@ -145,17 +150,17 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "pentecost/1 (Western)" do
     test "is exactly 49 days after Western easter_sunday/1" do
       for year <- 2000..2030 do
-        easter = Ecclesiastical.easter_sunday(year)
-        pentecost = Ecclesiastical.pentecost(year)
+        easter = Ecclesiastical.easter_sunday!(year)
+        pentecost = Ecclesiastical.pentecost!(year)
         assert Date.diff(pentecost, easter) == 49
       end
     end
 
     test "always returns a Sunday in Calendrical.Gregorian" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.pentecost(year)
+        date = Ecclesiastical.pentecost!(year)
         assert date.calendar == Calendrical.Gregorian
-        iso = %{date | calendar: Calendar.ISO}
+        iso = Date.convert!(date, Calendar.ISO)
         assert Date.day_of_week(iso) == 7
       end
     end
@@ -164,18 +169,18 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "orthodox_pentecost/1" do
     test "is exactly 49 days after orthodox_easter_sunday/1" do
       for year <- 2020..2030 do
-        easter = Ecclesiastical.orthodox_easter_sunday(year)
-        pentecost = Ecclesiastical.orthodox_pentecost(year)
+        easter = Ecclesiastical.orthodox_easter_sunday!(year)
+        pentecost = Ecclesiastical.orthodox_pentecost!(year)
         assert Date.diff(pentecost, easter) == 49
       end
     end
 
     test "always returns a Sunday in Calendrical.Julian" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.orthodox_pentecost(year)
+        date = Ecclesiastical.orthodox_pentecost!(year)
         assert date.calendar == Calendrical.Julian
         {:ok, gregorian} = Date.convert(date, Calendrical.Gregorian)
-        iso = %{gregorian | calendar: Calendar.ISO}
+        iso = Date.convert!(gregorian, Calendar.ISO)
         assert Date.day_of_week(iso) == 7
       end
     end
@@ -186,9 +191,9 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "advent/1 (Western)" do
     test "is the Sunday closest to 30 November" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.advent(year)
+        date = Ecclesiastical.advent!(year)
         assert date.calendar == Calendrical.Gregorian
-        iso = %{date | calendar: Calendar.ISO}
+        iso = Date.convert!(date, Calendar.ISO)
         assert Date.day_of_week(iso) == 7
         nov_30 = Date.new!(year, 11, 30)
         diff = abs(Date.diff(iso, nov_30))
@@ -197,15 +202,15 @@ defmodule Calendrical.EcclesiasticalTest do
     end
 
     test "spot checks: 2024 = Dec 1, 2025 = Nov 30" do
-      assert %{year: 2024, month: 12, day: 1} = Ecclesiastical.advent(2024)
-      assert %{year: 2025, month: 11, day: 30} = Ecclesiastical.advent(2025)
+      assert %{year: 2024, month: 12, day: 1} = Ecclesiastical.advent!(2024)
+      assert %{year: 2025, month: 11, day: 30} = Ecclesiastical.advent!(2025)
     end
   end
 
   describe "orthodox_advent/1" do
     test "always returns 15 November in Calendrical.Julian" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.orthodox_advent(year)
+        date = Ecclesiastical.orthodox_advent!(year)
         assert date.calendar == Calendrical.Julian
         assert date.year == year
         assert date.month == 11
@@ -214,7 +219,7 @@ defmodule Calendrical.EcclesiasticalTest do
     end
 
     test "corresponds to 28 November Gregorian for current 13-day offset" do
-      date = Ecclesiastical.orthodox_advent(2024)
+      date = Ecclesiastical.orthodox_advent!(2024)
       {:ok, gregorian} = Date.convert(date, Calendrical.Gregorian)
       assert gregorian.month == 11
       assert gregorian.day == 28
@@ -226,7 +231,7 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "christmas/1" do
     test "always returns 25 December" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.christmas(year)
+        date = Ecclesiastical.christmas!(year)
         assert date.year == year
         assert date.month == 12
         assert date.day == 25
@@ -239,8 +244,8 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "epiphany/1" do
     test "is the first Sunday after January 1" do
       for year <- 2020..2030 do
-        date = Ecclesiastical.epiphany(year)
-        iso = %{date | calendar: Calendar.ISO}
+        date = Ecclesiastical.epiphany!(year)
+        iso = Date.convert!(date, Calendar.ISO)
         assert Date.day_of_week(iso) == 7
         assert iso.month == 1
         assert iso.day in 2..8
@@ -253,12 +258,12 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "eastern_orthodox_christmas/1" do
     test "is 7 January for recent years" do
       for year <- 2020..2030 do
-        result = Ecclesiastical.eastern_orthodox_christmas(year)
+        result = Ecclesiastical.eastern_orthodox_christmas!(year)
         assert is_list(result)
-        assert result != []
+        assert [_ | _] = result
 
         for date <- result do
-          iso = %{date | calendar: Calendar.ISO}
+          iso = Date.convert!(date, Calendar.ISO)
           assert iso.month == 1 and iso.day == 7
         end
       end
@@ -270,12 +275,12 @@ defmodule Calendrical.EcclesiasticalTest do
   describe "coptic_christmas/1" do
     test "is 7 or 8 January for recent years" do
       for year <- 2020..2030 do
-        result = Ecclesiastical.coptic_christmas(year)
+        result = Ecclesiastical.coptic_christmas!(year)
         assert is_list(result)
-        assert result != []
+        assert [_ | _] = result
 
         for date <- result do
-          iso = %{date | calendar: Calendar.ISO}
+          iso = Date.convert!(date, Calendar.ISO)
           assert iso.month == 1
           assert iso.day in [7, 8]
         end
@@ -471,14 +476,40 @@ defmodule Calendrical.EcclesiasticalTest do
                Ecclesiastical.paschal_full_moon(52_001)
     end
 
-    test "raises for non-integer input" do
-      # Go through `apply/3` so the compile-time type checker
-      # doesn't flag the deliberate type mismatch — the
-      # function is typed to require an integer, and this
-      # test verifies the runtime guard catches the violation.
-      assert_raise FunctionClauseError, fn ->
-        # credo:disable-for-next-line Credo.Check.Refactor.Apply
-        apply(Ecclesiastical, :paschal_full_moon, [2024.0])
+    test "is an error for a year that is not an integer" do
+      assert {:error, %Calendrical.InvalidArgumentError{argument: :gregorian_year, value: 2024.0}} =
+               Ecclesiastical.paschal_full_moon(2024.0)
+    end
+  end
+
+  describe "return values" do
+    test "every function returns {:ok, value} and its bang variant the value" do
+      for function <- @functions do
+        bang = String.to_existing_atom("#{function}!")
+        assert {:ok, value} = apply(Ecclesiastical, function, [2024])
+        assert apply(Ecclesiastical, bang, [2024]) == value
+      end
+    end
+
+    test "every function is an error for a year that is not an integer" do
+      for function <- @functions, year <- [nil, "2024", 2024.5, :"", %{}] do
+        assert {:error,
+                %Calendrical.InvalidArgumentError{function: {Ecclesiastical, ^function, 1}}} =
+                 apply(Ecclesiastical, function, [year])
+      end
+    end
+
+    test "every bang variant raises the error" do
+      for function <- @functions do
+        bang = String.to_existing_atom("#{function}!")
+
+        assert_raise Calendrical.InvalidArgumentError, fn ->
+          apply(Ecclesiastical, bang, [nil])
+        end
+      end
+
+      assert_raise Calendrical.UnsupportedDateRangeError, fn ->
+        Ecclesiastical.paschal_full_moon!(52_001)
       end
     end
   end

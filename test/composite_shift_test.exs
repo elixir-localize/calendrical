@@ -115,7 +115,13 @@ defmodule Calendrical.CompositeShiftTest do
 
   defp civil(calendar, iso_days) do
     member = calendar.calendar_for_iso_days(iso_days)
-    civil = if member in @julian_styles, do: Calendrical.Julian, else: member
+
+    civil =
+      if member in @julian_styles do
+        Calendrical.Julian
+      else
+        member
+      end
 
     civil.date_from_iso_days(iso_days)
   end
@@ -204,27 +210,29 @@ defmodule Calendrical.CompositeShiftTest do
       {{:months, years * 12 + months},
        calendar.shift(year, month, day, :months, years * 12 + months)}
     ] ++
-      if months == 0,
-        do: [{{:years, years}, calendar.shift(year, month, day, :years, years)}],
-        else: []
+      if months == 0 do
+        [{{:years, years}, calendar.shift(year, month, day, :years, years)}]
+      else
+        []
+      end
   end
 
   describe "a shift by years and months reaches the month counted on, and its day" do
     test "in England, whose year turned on 25 March from 1155 to 1751" do
-      assert wrong(England, 420) == []
+      assert [] = wrong(England, 420)
     end
 
     test "in Sweden, with its transitional calendar of 1700 to 1712" do
-      assert wrong(Sweden, 420) == []
+      assert [] = wrong(Sweden, 420)
     end
 
     test "in Russia, whose year turned on 1 March, then 1 September, then 1 January" do
-      assert wrong(Russia, 420) == []
+      assert [] = wrong(Russia, 420)
     end
 
     test "where a year reckoned from Christmas, 25 March, 1 September or 1 March takes effect" do
       for calendar <- [Christmas, MidYear, September, March] do
-        assert wrong(calendar, 420) == [], inspect(calendar)
+        assert match?([], wrong(calendar, 420)), inspect(calendar)
       end
     end
 
@@ -234,7 +242,7 @@ defmodule Calendrical.CompositeShiftTest do
       for {territory, _reform} <- Calendrical.Reform.reforms(),
           {:ok, calendar} = Calendrical.Reform.calendar_for(territory),
           calendar != Calendrical.Reform.Japan do
-        assert wrong(calendar, 120) == [], inspect(calendar)
+        assert match?([], wrong(calendar, 120)), inspect(calendar)
       end
     end
   end

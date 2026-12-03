@@ -43,7 +43,7 @@ defmodule Calendrical.Ethiopic.AmeteAlemTest do
       for _ <- 1..50 do
         iso_days = Enum.random(50_000..900_000)
         gregorian = Date.from_gregorian_days(iso_days)
-        gregorian = %{gregorian | calendar: Calendrical.Gregorian}
+        gregorian = Date.convert!(gregorian, Calendrical.Gregorian)
 
         {:ok, aa} = Date.convert(gregorian, AmeteAlem)
         {:ok, back} = Date.convert(aa, Calendrical.Gregorian)

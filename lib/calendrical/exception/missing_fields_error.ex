@@ -52,17 +52,26 @@ defmodule Calendrical.MissingFieldsError do
   end
 
   defp each(fields, entry) when is_list(fields) do
-    if List.improper?(fields),
-      do: inspect(fields),
-      else: Enum.map_join(fields, ", ", entry)
+    if List.improper?(fields) do
+      inspect(fields)
+    else
+      Enum.map_join(fields, ", ", entry)
+    end
   end
 
-  defp each(fields, _entry), do: inspect(fields)
+  defp each(fields, _entry) do
+    inspect(fields)
+  end
 
-  defp name(function) when is_binary(function), do: function
+  defp name(function) when is_binary(function) do
+    function
+  end
 
-  defp name(function) when is_atom(function) and not is_nil(function),
-    do: Atom.to_string(function)
+  defp name(function) when is_atom(function) and not is_nil(function) do
+    Atom.to_string(function)
+  end
 
-  defp name(function), do: inspect(function)
+  defp name(function) do
+    inspect(function)
+  end
 end

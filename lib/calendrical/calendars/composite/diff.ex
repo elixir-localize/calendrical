@@ -24,23 +24,32 @@ defmodule Calendrical.Composite.Diff do
     from_days = days(calendar, from)
     to_days = days(calendar, to)
 
-    if to_days < from_days,
-      do: -count(calendar, to, from_days, from_days - to_days, date_part),
-      else: count(calendar, from, to_days, to_days - from_days, date_part)
+    if to_days < from_days do
+      -count(calendar, to, from_days, from_days - to_days, date_part)
+    else
+      count(calendar, from, to_days, to_days - from_days, date_part)
+    end
   end
 
-  defp count(_calendar, _from, _limit, days, :days), do: days
+  defp count(_calendar, _from, _limit, days, :days) do
+    days
+  end
 
-  defp count(calendar, _from, _limit, days, :weeks), do: div(days, calendar.days_in_week())
+  defp count(calendar, _from, _limit, days, :weeks) do
+    div(days, calendar.days_in_week())
+  end
 
-  defp count(calendar, from, limit, days, :quarters),
-    do: div(count(calendar, from, limit, days, :months), 3)
+  defp count(calendar, from, limit, days, :quarters) do
+    div(count(calendar, from, limit, days, :months), 3)
+  end
 
-  defp count(calendar, from, limit, days, :months),
-    do: largest(calendar, from, limit, :months, div(days, @days_in_month))
+  defp count(calendar, from, limit, days, :months) do
+    largest(calendar, from, limit, :months, div(days, @days_in_month))
+  end
 
-  defp count(calendar, from, limit, days, :years),
-    do: largest(calendar, from, limit, :years, div(days, @days_in_year))
+  defp count(calendar, from, limit, days, :years) do
+    largest(calendar, from, limit, :years, div(days, @days_in_year))
+  end
 
   # The largest count that does not pass `limit`: bracketed about a first
   # count by steps that double, and then halved. No count at all is never
@@ -48,34 +57,44 @@ defmodule Calendrical.Composite.Diff do
   defp largest(calendar, {year, month, day}, limit, date_part, count) do
     within? = fn count -> calendar.reach(year, month, day, date_part, count) <= limit end
 
-    if within?.(count),
-      do: above(within?, count, 1),
-      else: below(within?, count, 1)
+    if within?.(count) do
+      above(within?, count, 1)
+    else
+      below(within?, count, 1)
+    end
   end
 
   defp above(within?, count, step) do
-    if within?.(count + step),
-      do: above(within?, count + step, step * 2),
-      else: between(within?, count, count + step)
+    if within?.(count + step) do
+      above(within?, count + step, step * 2)
+    else
+      between(within?, count, count + step)
+    end
   end
 
   defp below(within?, count, step) do
     lower = max(count - step, 0)
 
-    if within?.(lower),
-      do: between(within?, lower, count),
-      else: below(within?, lower, step * 2)
+    if within?.(lower) do
+      between(within?, lower, count)
+    else
+      below(within?, lower, step * 2)
+    end
   end
 
   # `low` is within the limit and `high` is past it.
-  defp between(_within?, low, high) when high - low <= 1, do: low
+  defp between(_within?, low, high) when high - low <= 1 do
+    low
+  end
 
   defp between(within?, low, high) do
     middle = div(low + high, 2)
 
-    if within?.(middle),
-      do: between(within?, middle, high),
-      else: between(within?, low, middle)
+    if within?.(middle) do
+      between(within?, middle, high)
+    else
+      between(within?, low, middle)
+    end
   end
 
   defp days(calendar, {year, month, day}) do

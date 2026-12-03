@@ -126,25 +126,55 @@ defmodule Calendrical.Vietnamese do
 
   ### Returns
 
-  * a `t:Date.t/0` for the Gregorian date of Tết.
+  * `{:ok, date}` where `date` is the Gregorian date of Tết for
+    the given year, or
+
+  * `{:error, exception}` as `gregorian_date_for_lunar/3` returns it.
 
   ### Examples
 
       iex> Calendrical.Vietnamese.tet_for_gregorian_year(2023)
-      ~D[2023-01-22]
+      {:ok, ~D[2023-01-22]}
 
       # 1985: a full month before the Chinese New Year (20 February 1985)
       iex> Calendrical.Vietnamese.tet_for_gregorian_year(1985)
-      ~D[1985-01-21]
+      {:ok, ~D[1985-01-21]}
 
       # 2007: a day before the Chinese New Year (18 February 2007)
       iex> Calendrical.Vietnamese.tet_for_gregorian_year(2007)
-      ~D[2007-02-17]
+      {:ok, ~D[2007-02-17]}
 
   """
-  @spec tet_for_gregorian_year(Calendar.year()) :: Date.t()
+  @spec tet_for_gregorian_year(Calendar.year()) ::
+          {:ok, Date.t()} | {:error, Exception.t()}
   def tet_for_gregorian_year(gregorian_year) do
     gregorian_date_for_lunar(gregorian_year, 1, 1)
+  end
+
+  @doc """
+  Returns the Gregorian date of Tết for a given Gregorian year,
+  as `tet_for_gregorian_year/1` does, or raises.
+
+  ### Arguments
+
+  * `gregorian_year` is any year in the Gregorian calendar.
+
+  ### Returns
+
+  * The `t:Date.t/0` of Tết.
+
+  Raises the exception `gregorian_date_for_lunar/3` returns.
+
+  ### Examples
+
+      iex> {:ok, date} = Calendrical.Vietnamese.tet_for_gregorian_year(2023)
+      iex> Calendrical.Vietnamese.tet_for_gregorian_year!(2023) == date
+      true
+
+  """
+  @spec tet_for_gregorian_year!(Calendar.year()) :: Date.t()
+  def tet_for_gregorian_year!(gregorian_year) do
+    Calendrical.Calendar.Lunisolar.unwrap!(tet_for_gregorian_year(gregorian_year))
   end
 
   @doc """
@@ -157,17 +187,47 @@ defmodule Calendrical.Vietnamese do
 
   ### Returns
 
-  * The Gregorian date of the Mid-Autumn Festival for the given year.
+  * `{:ok, date}` where `date` is the Gregorian date of the Mid-Autumn Festival for
+    the given year, or
+
+  * `{:error, exception}` as `gregorian_date_for_lunar/3` returns it.
 
   ### Examples
 
       iex> Calendrical.Vietnamese.mid_autumn_for_gregorian_year(2023)
-      ~D[2023-09-29]
+      {:ok, ~D[2023-09-29]}
 
   """
-  @spec mid_autumn_for_gregorian_year(Calendar.year()) :: Date.t()
-  def mid_autumn_for_gregorian_year(gregorian_year) when is_integer(gregorian_year) do
+  @spec mid_autumn_for_gregorian_year(Calendar.year()) ::
+          {:ok, Date.t()} | {:error, Exception.t()}
+  def mid_autumn_for_gregorian_year(gregorian_year) do
     gregorian_date_for_lunar(gregorian_year, @mid_autumn_month, @mid_autumn_day)
+  end
+
+  @doc """
+  Returns the Gregorian date of the Mid-Autumn Festival for a given Gregorian year,
+  as `mid_autumn_for_gregorian_year/1` does, or raises.
+
+  ### Arguments
+
+  * `gregorian_year` is any year in the Gregorian calendar.
+
+  ### Returns
+
+  * The `t:Date.t/0` of the Mid-Autumn Festival.
+
+  Raises the exception `gregorian_date_for_lunar/3` returns.
+
+  ### Examples
+
+      iex> {:ok, date} = Calendrical.Vietnamese.mid_autumn_for_gregorian_year(2023)
+      iex> Calendrical.Vietnamese.mid_autumn_for_gregorian_year!(2023) == date
+      true
+
+  """
+  @spec mid_autumn_for_gregorian_year!(Calendar.year()) :: Date.t()
+  def mid_autumn_for_gregorian_year!(gregorian_year) do
+    Calendrical.Calendar.Lunisolar.unwrap!(mid_autumn_for_gregorian_year(gregorian_year))
   end
 
   @doc false

@@ -123,7 +123,7 @@ defmodule Calendrical.LunisolarValidation.Test do
             {Calendrical.LunarJapanese, 1208},
             {Calendrical.Vietnamese, 4861}
           ] do
-        assert calendar.leap_month(year) == nil
+        assert is_nil(calendar.leap_month(year))
         refute calendar.leap_month?(year, 2)
       end
     end

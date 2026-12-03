@@ -68,7 +68,9 @@ defmodule Calendrical.Buddhist do
 
   """
   @spec gregorian_offset() :: 543
-  def gregorian_offset, do: @gregorian_offset
+  def gregorian_offset do
+    @gregorian_offset
+  end
 
   @doc """
   Returns the Gregorian year corresponding to the given Buddhist year.
@@ -81,15 +83,28 @@ defmodule Calendrical.Buddhist do
 
   * An integer Gregorian year (543 less than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Buddhist.gregorian_year(2569)
       2026
 
   """
-  @spec gregorian_year(year) :: integer()
-  def gregorian_year(buddhist_year) when is_integer(buddhist_year),
-    do: buddhist_year - @gregorian_offset
+  @spec gregorian_year(year) :: integer() | {:error, Exception.t()}
+  def gregorian_year(buddhist_year) when is_integer(buddhist_year) do
+    buddhist_year - @gregorian_offset
+  end
+
+  def gregorian_year(buddhist_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :gregorian_year, 1},
+       argument: :buddhist_year,
+       value: buddhist_year
+     )}
+  end
 
   @doc """
   Returns the Buddhist year corresponding to the given Gregorian year.
@@ -102,15 +117,28 @@ defmodule Calendrical.Buddhist do
 
   * An integer Buddhist year (543 more than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Buddhist.buddhist_year(2026)
       2569
 
   """
-  @spec buddhist_year(integer()) :: year
-  def buddhist_year(gregorian_year) when is_integer(gregorian_year),
-    do: gregorian_year + @gregorian_offset
+  @spec buddhist_year(integer()) :: year | {:error, Exception.t()}
+  def buddhist_year(gregorian_year) when is_integer(gregorian_year) do
+    gregorian_year + @gregorian_offset
+  end
+
+  def buddhist_year(gregorian_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :buddhist_year, 1},
+       argument: :gregorian_year,
+       value: gregorian_year
+     )}
+  end
 
   # ── Configuration overrides ──────────────────────────────────────────────
 
@@ -206,7 +234,9 @@ defmodule Calendrical.Buddhist do
     Calendrical.Gregorian.valid_date?(gregorian_year(year), month, day)
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 

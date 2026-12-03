@@ -20,8 +20,13 @@ defmodule Calendrical.CompositeMonthDaysTest do
   end
 
   # A month no day carries is `:none`: its `days_in_month/2` is an error.
-  defp count({:error, %Calendrical.InvalidMonthError{}}), do: :none
-  defp count(days) when is_integer(days) and days > 0, do: days
+  defp count({:error, %Calendrical.InvalidMonthError{}}) do
+    :none
+  end
+
+  defp count(days) when is_integer(days) and days > 0 do
+    days
+  end
 
   test "England's 1751 began on 25 March" do
     assert days_in_months(England, 1751) == [:none, :none, 7, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -57,13 +62,21 @@ defmodule Calendrical.CompositeMonthDaysTest do
         months_in_year = calendar.months_in_year(year)
 
         if month <= months_in_year do
-          expected = if days > 0, do: days, else: :none
+          expected =
+            if days > 0 do
+              days
+            else
+              :none
+            end
+
           assert count(calendar.days_in_month(year, month)) == expected, "#{year}-#{month}"
         else
           assert days == 0, "#{year}-#{month} has days after month #{months_in_year}"
         end
 
-        if month == months_in_year, do: assert(days > 0, "#{year} ends in month #{month}")
+        if month == months_in_year do
+          assert(days > 0, "#{year} ends in month #{month}")
+        end
       end
     end
   end

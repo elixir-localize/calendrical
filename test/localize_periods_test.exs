@@ -58,20 +58,23 @@ defmodule Calendrical.LocalizePeriodsTest do
   describe "a relative time counts the calendar's own periods" do
     test "between 2023 and 2027 in every kind of calendar" do
       for calendar <- @calendars do
-        assert mismatches(calendar, ~D[2023-01-01], ~D[2027-12-31], 61) == [], inspect(calendar)
+        assert match?([], mismatches(calendar, ~D[2023-01-01], ~D[2027-12-31], 61)),
+               inspect(calendar)
       end
     end
 
     @tag :full
     test "between 2023 and 2027 in the astronomical calendars" do
       for calendar <- @astronomical do
-        assert mismatches(calendar, ~D[2023-01-01], ~D[2027-12-31], 61) == [], inspect(calendar)
+        assert match?([], mismatches(calendar, ~D[2023-01-01], ~D[2027-12-31], 61)),
+               inspect(calendar)
       end
     end
 
     test "across 1 BC and AD 1 in the Julian calendars, which have no year 0" do
       for calendar <- @julian do
-        assert mismatches(calendar, ~D[-0001-06-01], ~D[0002-06-30], 37) == [], inspect(calendar)
+        assert match?([], mismatches(calendar, ~D[-0001-06-01], ~D[0002-06-30], 37)),
+               inspect(calendar)
       end
     end
 
@@ -329,7 +332,13 @@ defmodule Calendrical.LocalizePeriodsTest do
                 year: counts.year + changed(answers.year, earlier.year),
                 quarter: counts.quarter + changed(answers.quarter, earlier.quarter),
                 month: counts.month + changed(answers.month, earlier.month),
-                week: counts.week + if(answers.week, do: 1, else: 0)
+                week:
+                  counts.week +
+                    if answers.week do
+                      1
+                    else
+                      0
+                    end
               }
           end
 
@@ -339,6 +348,11 @@ defmodule Calendrical.LocalizePeriodsTest do
     Map.new(rows)
   end
 
-  defp changed(answer, answer), do: 0
-  defp changed(_answer, _earlier), do: 1
+  defp changed(answer, answer) do
+    0
+  end
+
+  defp changed(_answer, _earlier) do
+    1
+  end
 end

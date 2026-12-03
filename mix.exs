@@ -204,7 +204,15 @@ defmodule Calendrical.MixProject do
     end
   end
 
-  defp elixirc_paths(:test), do: ["lib", "test", "test/support"]
-  defp elixirc_paths(:dev), do: ["lib", "bench"]
-  defp elixirc_paths(_), do: ["lib"]
+  defp elixirc_paths(:test) do
+    ["lib", "test", "test/support"]
+  end
+
+  defp elixirc_paths(:dev) do
+    ["lib", "bench"]
+  end
+
+  defp elixirc_paths(_) do
+    ["lib"]
+  end
 end

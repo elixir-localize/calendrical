@@ -40,6 +40,9 @@ defmodule Calendrical.Era do
   Returns the year of era and era of a year of a calendar: of its first
   day, by the era calendar its `info/0` names and its year-zero rule.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -70,7 +73,9 @@ defmodule Calendrical.Era do
     end
   end
 
-  def year_of_era(calendar, year), do: missing_or_invalid(calendar, "year_of_era", year: year)
+  def year_of_era(calendar, year) do
+    missing_or_invalid(calendar, "year_of_era", year: year)
+  end
 
   @doc """
   Returns the year of era and era of a date of a calendar, as the
@@ -78,6 +83,9 @@ defmodule Calendrical.Era do
   one, and otherwise by the era calendar its `info/0` names (the
   member's, in a composite calendar) and its year-zero rule. A date with
   no month or day is taken on the first day of its year.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -103,11 +111,13 @@ defmodule Calendrical.Era do
   @spec year_of_era(calendar, Calendar.year(), Calendar.month() | nil, Calendar.day() | nil) ::
           {Calendar.year(), Calendar.era()} | {:error, Exception.t()}
   def year_of_era(calendar, year, month, day)
-      when is_integer(year) and is_integer(month) and is_integer(day),
-      do: calendar.year_of_era(year, month, day)
+      when is_integer(year) and is_integer(month) and is_integer(day) do
+    calendar.year_of_era(year, month, day)
+  end
 
-  def year_of_era(calendar, year, month, day),
-    do: default_year_of_era(calendar, year, month, day)
+  def year_of_era(calendar, year, month, day) do
+    default_year_of_era(calendar, year, month, day)
+  end
 
   @doc false
   # The year of era a calendar answers where it defines no `year_of_era/3`
@@ -130,19 +140,25 @@ defmodule Calendrical.Era do
   end
 
   def default_year_of_era(calendar, year, month, day) when is_integer(year) do
-    if is_nil(month) or is_nil(day),
-      do: year_of_era(calendar, year),
-      else: invalid_date(calendar, {year, month, day})
+    if is_nil(month) or is_nil(day) do
+      year_of_era(calendar, year)
+    else
+      invalid_date(calendar, {year, month, day})
+    end
   end
 
-  def default_year_of_era(calendar, year, _month, _day),
-    do: missing_or_invalid(calendar, "year_of_era", year: year)
+  def default_year_of_era(calendar, year, _month, _day) do
+    missing_or_invalid(calendar, "year_of_era", year: year)
+  end
 
   @doc """
   Returns the day of era and era of a date of a calendar, as the
   calendar answers them: by its own `day_of_era/3` where it defines one,
   and otherwise by the era calendar its `info/0` names (the member's, in
   a composite calendar).
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -168,11 +184,13 @@ defmodule Calendrical.Era do
   @spec day_of_era(calendar, Calendar.year(), Calendar.month(), Calendar.day()) ::
           {integer(), Calendar.era()} | {:error, Exception.t()}
   def day_of_era(calendar, year, month, day)
-      when is_integer(year) and is_integer(month) and is_integer(day),
-      do: calendar.day_of_era(year, month, day)
+      when is_integer(year) and is_integer(month) and is_integer(day) do
+    calendar.day_of_era(year, month, day)
+  end
 
-  def day_of_era(calendar, year, month, day),
-    do: missing_or_invalid(calendar, "day_of_era", year: year, month: month, day: day)
+  def day_of_era(calendar, year, month, day) do
+    missing_or_invalid(calendar, "day_of_era", year: year, month: month, day: day)
+  end
 
   @doc false
   # The day of era a calendar answers where it defines no `day_of_era/3`
@@ -189,12 +207,16 @@ defmodule Calendrical.Era do
     end
   end
 
-  def default_day_of_era(calendar, year, month, day),
-    do: missing_or_invalid(calendar, "day_of_era", year: year, month: month, day: day)
+  def default_day_of_era(calendar, year, month, day) do
+    missing_or_invalid(calendar, "day_of_era", year: year, month: month, day: day)
+  end
 
   @doc """
   Returns the extended year of a date: its year, numbered without a gap
   at 0 in a calendar that has no year 0, so 1 BC is 0 and 2 BC -1.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -224,17 +246,26 @@ defmodule Calendrical.Era do
   def extended_year(calendar, year, month, day) when is_integer(year) do
     with :ok <- date_or_year(calendar, year, month, day) do
       info = Calendrical.Info.in_effect(calendar, year, month, day).info()
-      if year < 0 and not info.year_zero?, do: year + 1, else: year
+
+      if year < 0 and not info.year_zero? do
+        year + 1
+      else
+        year
+      end
     end
   end
 
-  def extended_year(calendar, year, _month, _day),
-    do: missing_or_invalid(calendar, "extended_year", year: year)
+  def extended_year(calendar, year, _month, _day) do
+    missing_or_invalid(calendar, "extended_year", year: year)
+  end
 
   @doc """
   Returns the related Gregorian year of a date: the Gregorian year its
   calendar year begins in, as TR35 defines it, the same for every date of
   the year.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -265,14 +296,18 @@ defmodule Calendrical.Era do
     end
   end
 
-  def related_gregorian_year(calendar, year, _month, _day),
-    do: missing_or_invalid(calendar, "related_gregorian_year", year: year)
+  def related_gregorian_year(calendar, year, _month, _day) do
+    missing_or_invalid(calendar, "related_gregorian_year", year: year)
+  end
 
   @doc """
   Returns the cyclic year of a date: its place in the cycle its calendar's
   `info/0` names, reckoned as the East Asian sexagenary cycle is from the
   related Gregorian year, or its year in a calendar whose years run in no
   cycle.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -302,8 +337,9 @@ defmodule Calendrical.Era do
     end
   end
 
-  def cyclic_year(calendar, year, _month, _day),
-    do: missing_or_invalid(calendar, "cyclic_year", year: year)
+  def cyclic_year(calendar, year, _month, _day) do
+    missing_or_invalid(calendar, "cyclic_year", year: year)
+  end
 
   defp cyclic_year_in(calendar, year, month, day) do
     case Calendrical.Info.in_effect(calendar, year, month, day).info().year_cycle do
@@ -373,9 +409,11 @@ defmodule Calendrical.Era do
   # A field that is missing is a missing field; one that is no integer
   # is no date's.
   defp missing_or_invalid(calendar, function, fields) do
-    if Enum.any?(fields, fn {_field, value} -> is_nil(value) end),
-      do: {:error, Calendrical.MissingFieldsError.exception(function: function, fields: fields)},
-      else: invalid_date(calendar, fields)
+    if Enum.any?(fields, fn {_field, value} -> is_nil(value) end) do
+      {:error, Calendrical.MissingFieldsError.exception(function: function, fields: fields)}
+    else
+      invalid_date(calendar, fields)
+    end
   end
 
   defp invalid_date(calendar, value) do
@@ -385,6 +423,9 @@ defmodule Calendrical.Era do
   @doc """
   Returns the year of era and era number of a day of a calendar, by
   the era calendar and year-zero rule of its `info/0`.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -433,6 +474,9 @@ defmodule Calendrical.Era do
   Returns the day of era and era number of a day of a calendar, by the
   era calendar of its `info/0`.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module, the calendar whose callback asks.
@@ -472,6 +516,9 @@ defmodule Calendrical.Era do
   @doc """
   Returns the resolved era data of a calendar: CLDR's eras for the era
   calendar of its `info/0`.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   The data is kept in `:persistent_term` when `Calendrical.Supervisor`
   starts, and worked out on each call without it.
@@ -517,7 +564,7 @@ defmodule Calendrical.Era do
 
       :identity ->
         cond do
-          year >= 1 or era_data.before_era == nil -> {year, era_data.forward_era}
+          year >= 1 or is_nil(era_data.before_era) -> {year, era_data.forward_era}
           year_zero? -> {1 - year, era_data.before_era}
           true -> {-year, era_data.before_era}
         end
@@ -569,8 +616,13 @@ defmodule Calendrical.Era do
     end
   end
 
-  defp holds?(%{from: from}, iso_days), do: iso_days >= from
-  defp holds?(%{to: to}, iso_days), do: iso_days <= to
+  defp holds?(%{from: from}, iso_days) do
+    iso_days >= from
+  end
+
+  defp holds?(%{to: to}, iso_days) do
+    iso_days <= to
+  end
 
   defp first_era(records) do
     records
@@ -586,7 +638,11 @@ defmodule Calendrical.Era do
       |> Enum.map(&era_record/1)
 
     year_mode =
-      if cldr_calendar_type in @gregorian_offset_types, do: :gregorian_offset, else: :identity
+      if cldr_calendar_type in @gregorian_offset_types do
+        :gregorian_offset
+      else
+        :identity
+      end
 
     forward_era =
       Enum.find_value(records, fn

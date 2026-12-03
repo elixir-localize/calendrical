@@ -70,7 +70,7 @@ defmodule Calendrical.LunisolarSupportedYearsTest do
         end
 
         assert_raise Calendrical.UnsupportedDateRangeError, fn ->
-          calendar.gregorian_date_for_lunar(20_001, 1, 1)
+          calendar.gregorian_date_for_lunar!(20_001, 1, 1)
         end
       end
     end

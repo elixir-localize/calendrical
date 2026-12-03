@@ -93,12 +93,19 @@ defmodule Calendrical.YearCache do
   # Forgets every value kept.
   @spec clear() :: :ok
   def clear do
-    if table?(), do: :ets.delete_all_objects(@table)
+    if table?() do
+      :ets.delete_all_objects(@table)
+    end
+
     :ok
   end
 
   defp lookup(key) do
-    if table?(), do: :ets.lookup(@table, key), else: []
+    if table?() do
+      :ets.lookup(@table, key)
+    else
+      []
+    end
   end
 
   defp store(key, value) do
@@ -107,11 +114,16 @@ defmodule Calendrical.YearCache do
         :ok
 
       size ->
-        if size >= @max_entries, do: :ets.delete_all_objects(@table)
+        if size >= @max_entries do
+          :ets.delete_all_objects(@table)
+        end
+
         :ets.insert(@table, {key, value})
         :ok
     end
   end
 
-  defp table?, do: :ets.whereis(@table) != :undefined
+  defp table? do
+    :ets.whereis(@table) != :undefined
+  end
 end

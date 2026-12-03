@@ -100,7 +100,11 @@ defmodule Calendrical.Calendar.Shifted do
       @year_begins_month year_begins_month
       @year_begins_day year_begins_day
       @split_months year_begins_day > 1
-      @counted_months if(@split_months, do: @base_months + 1, else: @base_months)
+      @counted_months (if @split_months do
+                         @base_months + 1
+                       else
+                         @base_months
+                       end)
       @year_number Calendrical.Calendar.Shifted.year_number!(
                      options,
                      @year_begins_month,
@@ -155,7 +159,9 @@ defmodule Calendrical.Calendar.Shifted do
           true
 
       """
-      def base, do: @base
+      def base do
+        @base
+      end
     end
   end
 
@@ -175,8 +181,13 @@ defmodule Calendrical.Calendar.Shifted do
       # split year counted month 1 begins on the day the year begins on, so
       # its days are offset; every other month's days are the base month's.
       if @split_months do
-        defp counted_to_named(1), do: @year_begins_month
-        defp counted_to_named(@counted_months), do: @year_begins_month
+        defp counted_to_named(1) do
+          @year_begins_month
+        end
+
+        defp counted_to_named(@counted_months) do
+          @year_begins_month
+        end
 
         defp counted_to_named(counted) do
           Localize.Utils.Math.amod(@year_begins_month + counted - 1, @base_months)
@@ -195,8 +206,13 @@ defmodule Calendrical.Calendar.Shifted do
           {Localize.Utils.Math.amod(month - @year_begins_month + 1, @base_months), day}
         end
 
-        defp named_day(1, day), do: day + @year_begins_day - 1
-        defp named_day(_counted, day), do: day
+        defp named_day(1, day) do
+          day + @year_begins_day - 1
+        end
+
+        defp named_day(_counted, day) do
+          day
+        end
       else
         defp counted_to_named(counted) do
           Localize.Utils.Math.amod(@year_begins_month + counted - 1, @base_months)
@@ -206,12 +222,19 @@ defmodule Calendrical.Calendar.Shifted do
           {Localize.Utils.Math.amod(month - @year_begins_month + 1, @base_months), day}
         end
 
-        defp named_day(_counted, day), do: day
+        defp named_day(_counted, day) do
+          day
+        end
       end
 
       # The base month of a partial date's counted month, where it is given.
-      defp partial_named_month(month) when is_integer(month), do: counted_to_named(month)
-      defp partial_named_month(_month), do: nil
+      defp partial_named_month(month) when is_integer(month) do
+        counted_to_named(month)
+      end
+
+      defp partial_named_month(_month) do
+        nil
+      end
 
       # The base year a base month and day fall in under this calendar's
       # year, from where the day stands against the day the year begins
@@ -220,29 +243,64 @@ defmodule Calendrical.Calendar.Shifted do
       # the base year it ends in, the days from that day on are in the base
       # year before.
       if @year_number == :beginning do
-        defp base_year(year, month, day) when year_rollover(month, day), do: next_year(year)
-        defp base_year(year, _month, _day), do: year
+        defp base_year(year, month, day) when year_rollover(month, day) do
+          next_year(year)
+        end
 
-        defp year_of_base(year, month, day) when year_rollover(month, day),
-          do: previous_year(year)
+        defp base_year(year, _month, _day) do
+          year
+        end
 
-        defp year_of_base(year, _month, _day), do: year
+        defp year_of_base(year, month, day) when year_rollover(month, day) do
+          previous_year(year)
+        end
+
+        defp year_of_base(year, _month, _day) do
+          year
+        end
       else
-        defp base_year(year, month, day) when year_rollover(month, day), do: year
-        defp base_year(year, _month, _day), do: previous_year(year)
-        defp year_of_base(year, month, day) when year_rollover(month, day), do: year
-        defp year_of_base(year, _month, _day), do: next_year(year)
+        defp base_year(year, month, day) when year_rollover(month, day) do
+          year
+        end
+
+        defp base_year(year, _month, _day) do
+          previous_year(year)
+        end
+
+        defp year_of_base(year, month, day) when year_rollover(month, day) do
+          year
+        end
+
+        defp year_of_base(year, _month, _day) do
+          next_year(year)
+        end
       end
 
       # The years run on without a 0 where the base has none.
       if @year_zero? do
-        defp next_year(year), do: year + 1
-        defp previous_year(year), do: year - 1
+        defp next_year(year) do
+          year + 1
+        end
+
+        defp previous_year(year) do
+          year - 1
+        end
       else
-        defp next_year(-1), do: 1
-        defp next_year(year), do: year + 1
-        defp previous_year(1), do: -1
-        defp previous_year(year), do: year - 1
+        defp next_year(-1) do
+          1
+        end
+
+        defp next_year(year) do
+          year + 1
+        end
+
+        defp previous_year(1) do
+          -1
+        end
+
+        defp previous_year(year) do
+          year - 1
+        end
       end
     end
   end
@@ -277,11 +335,13 @@ defmodule Calendrical.Calendar.Shifted do
           {nil, nil, nil}
 
       """
-      def base_date(_year, month, day) when not (is_integer(month) and is_integer(day)),
-        do: {nil, partial_named_month(month), nil}
+      def base_date(_year, month, day) when not (is_integer(month) and is_integer(day)) do
+        {nil, partial_named_month(month), nil}
+      end
 
-      def base_date(year, month, day) when not is_integer(year),
-        do: {nil, counted_to_named(month), named_day(month, day)}
+      def base_date(year, month, day) when not is_integer(year) do
+        {nil, counted_to_named(month), named_day(month, day)}
+      end
 
       def base_date(year, month, day) do
         named_month = counted_to_named(month)
@@ -315,8 +375,9 @@ defmodule Calendrical.Calendar.Shifted do
 
       """
       def date_from_base_date(year, month, day)
-          when not (is_integer(year) and is_integer(month) and is_integer(day)),
-          do: {nil, nil, nil}
+          when not (is_integer(year) and is_integer(month) and is_integer(day)) do
+        {nil, nil, nil}
+      end
 
       def date_from_base_date(year, month, day) do
         {counted_month, counted_day} = named_to_counted(month, day)
@@ -389,7 +450,9 @@ defmodule Calendrical.Calendar.Shifted do
           true
 
       """
-      def months_in_year(_year), do: @counted_months
+      def months_in_year(_year) do
+        @counted_months
+      end
     end
   end
 
@@ -434,7 +497,9 @@ defmodule Calendrical.Calendar.Shifted do
           @base.days_in_month(base_year, base_month) - @year_begins_day + 1
         end
 
-        def days_in_month(year, @counted_months) when is_integer(year), do: @year_begins_day - 1
+        def days_in_month(year, @counted_months) when is_integer(year) do
+          @year_begins_day - 1
+        end
       end
 
       # A month the year does not have, and a field that is not an integer,
@@ -500,7 +565,9 @@ defmodule Calendrical.Calendar.Shifted do
         end
       end
 
-      def valid_date?(_year, _month, _day), do: false
+      def valid_date?(_year, _month, _day) do
+        false
+      end
     end
   end
 
@@ -531,7 +598,9 @@ defmodule Calendrical.Calendar.Shifted do
 
       """
       if @written_year == :base do
-        def written_date(year, month, day), do: base_date(year, month, day)
+        def written_date(year, month, day) do
+          base_date(year, month, day)
+        end
 
         @doc """
         Returns the date of this calendar that written figures name: the
@@ -559,11 +628,13 @@ defmodule Calendrical.Calendar.Shifted do
         def date_from_written_date(year, month, day)
             when is_integer(year) and is_integer(month) and is_integer(day) and
                    month in 1..@base_months//1 do
-          if @base.valid_date?(year, month, day),
-            do: {:ok, date_from_iso_days(@base.date_to_iso_days(year, month, day))},
+          if @base.valid_date?(year, month, day) do
+            {:ok, date_from_iso_days(@base.date_to_iso_days(year, month, day))}
+          else
             # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
             # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
-            else: {:error, :invalid_date}
+            {:error, :invalid_date}
+          end
         end
       else
         # The written year is the counted year itself, so it is known
@@ -602,17 +673,21 @@ defmodule Calendrical.Calendar.Shifted do
                    month in 1..@base_months//1 do
           {counted_month, counted_day} = named_to_counted(month, day)
 
-          if valid_date?(year, counted_month, counted_day),
-            do: {:ok, {year, counted_month, counted_day}},
+          if valid_date?(year, counted_month, counted_day) do
+            {:ok, {year, counted_month, counted_day}}
+          else
             # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
             # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
-            else: {:error, :invalid_date}
+            {:error, :invalid_date}
+          end
         end
       end
 
-      # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
-      # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
-      def date_from_written_date(_year, _month, _day), do: {:error, :invalid_date}
+      def date_from_written_date(_year, _month, _day) do
+        # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
+        # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
+        {:error, :invalid_date}
+      end
 
       @doc """
       Returns the day of era of a date: counted from the first day of this
@@ -639,7 +714,12 @@ defmodule Calendrical.Calendar.Shifted do
         {_year, era} = year_of_era(year, month, day)
         days = date_to_iso_days(year, month, day)
         epoch = date_to_iso_days(1, 1, 1)
-        if era == 1, do: {days - epoch + 1, era}, else: {epoch - days, era}
+
+        if era == 1 do
+          {days - epoch + 1, era}
+        else
+          {epoch - days, era}
+        end
       end
     end
   end

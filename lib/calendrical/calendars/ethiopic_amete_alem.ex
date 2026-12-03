@@ -61,7 +61,9 @@ defmodule Calendrical.Ethiopic.AmeteAlem do
 
   """
   @spec era_offset() :: 5500
-  def era_offset, do: @era_offset
+  def era_offset do
+    @era_offset
+  end
 
   @doc """
   Returns the corresponding `Calendrical.Ethiopic` (Amete Mihret)
@@ -75,15 +77,28 @@ defmodule Calendrical.Ethiopic.AmeteAlem do
 
   * An integer Amete Mihret year (5500 less than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Ethiopic.AmeteAlem.amete_mihret_year(7518)
       2018
 
   """
-  @spec amete_mihret_year(year) :: integer()
-  def amete_mihret_year(amete_alem_year) when is_integer(amete_alem_year),
-    do: amete_alem_year - @era_offset
+  @spec amete_mihret_year(year) :: integer() | {:error, Exception.t()}
+  def amete_mihret_year(amete_alem_year) when is_integer(amete_alem_year) do
+    amete_alem_year - @era_offset
+  end
+
+  def amete_mihret_year(amete_alem_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :amete_mihret_year, 1},
+       argument: :amete_alem_year,
+       value: amete_alem_year
+     )}
+  end
 
   @doc """
   Returns the Amete Alem year for the given Amete Mihret
@@ -98,15 +113,28 @@ defmodule Calendrical.Ethiopic.AmeteAlem do
 
   * An integer Amete Alem year (5500 more than the input).
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument that
+    is not an integer.
+
   ### Examples
 
       iex> Calendrical.Ethiopic.AmeteAlem.amete_alem_year(2018)
       7518
 
   """
-  @spec amete_alem_year(integer()) :: year
-  def amete_alem_year(amete_mihret_year) when is_integer(amete_mihret_year),
-    do: amete_mihret_year + @era_offset
+  @spec amete_alem_year(integer()) :: year | {:error, Exception.t()}
+  def amete_alem_year(amete_mihret_year) when is_integer(amete_mihret_year) do
+    amete_mihret_year + @era_offset
+  end
+
+  def amete_alem_year(amete_mihret_year) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :amete_alem_year, 1},
+       argument: :amete_mihret_year,
+       value: amete_mihret_year
+     )}
+  end
 
   # ── Configuration overrides ──────────────────────────────────────────────
 
@@ -213,7 +241,9 @@ defmodule Calendrical.Ethiopic.AmeteAlem do
     Calendrical.Ethiopic.valid_date?(amete_mihret_year(year), month, day)
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 

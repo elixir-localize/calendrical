@@ -96,7 +96,7 @@ defmodule Calendrical.WeekInMonth.Test do
       assert length(calendars) == 49
 
       for {calendar, first_day, min_days} <- calendars do
-        assert misnumbered(calendar, first_day, min_days, ~D[2020-01-01], ~D[2020-12-31]) == []
+        assert [] = misnumbered(calendar, first_day, min_days, ~D[2020-01-01], ~D[2020-12-31])
       end
     end
 
@@ -106,7 +106,7 @@ defmodule Calendrical.WeekInMonth.Test do
             {Calendrical.Fiscal.UK, 1, 1},
             {Calendrical.Fiscal.AU, 1, 1}
           ] do
-        assert misnumbered(calendar, first_day, min_days, ~D[2019-01-01], ~D[2020-12-31]) == []
+        assert [] = misnumbered(calendar, first_day, min_days, ~D[2019-01-01], ~D[2020-12-31])
       end
     end
 
@@ -141,7 +141,12 @@ defmodule Calendrical.WeekInMonth.Test do
       ]
 
       for calendar <- calendars, year <- [2019, 2020, 2026] do
-        year = if calendar == Calendrical.Hebrew, do: year + 3760, else: year
+        year =
+          if calendar == Calendrical.Hebrew do
+            year + 3760
+          else
+            year
+          end
 
         for month <- 1..calendar.months_in_year(year) do
           assert [%Date.Range{} | _rest] = ranges = calendar.weeks_of_month(year, month)
@@ -224,7 +229,11 @@ defmodule Calendrical.WeekInMonth.Test do
           month
 
         [earlier, later] ->
-          if days_in(start, later, calendar) >= min_days, do: later, else: earlier
+          if days_in(start, later, calendar) >= min_days do
+            later
+          else
+            earlier
+          end
       end
 
     weeks_before =

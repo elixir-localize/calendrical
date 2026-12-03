@@ -48,6 +48,9 @@ defmodule Calendrical.Shift do
   @doc """
   Returns the date a number of units on from a date of the calendar.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -124,6 +127,9 @@ defmodule Calendrical.Shift do
   Returns the whole number of units from one date of the calendar to
   another, as `shift/7` adds them.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   The count is the largest number of units that `shift/7` can add to the
   earlier date without passing the later one, and is negative when `to`
   is before `from`.
@@ -189,7 +195,9 @@ defmodule Calendrical.Shift do
     end
   end
 
-  defp month_named(_calendar, _year, _no_month, {_from_year, from_month}), do: from_month
+  defp month_named(_calendar, _year, _no_month, {_from_year, from_month}) do
+    from_month
+  end
 
   # The month a leap month repeats, in a year without it: the month of the
   # same CLDR name, as a Chinese leap second month is named for the second
@@ -215,7 +223,9 @@ defmodule Calendrical.Shift do
 
   # The year and position a number of months on, walking the years, each
   # with its own count of months.
-  defp months_on(_calendar, year, month, 0), do: {year, month}
+  defp months_on(_calendar, year, month, 0) do
+    {year, month}
+  end
 
   defp months_on(calendar, year, month, months) when months > 0 do
     months_in_year = calendar.months_in_year(year)
@@ -237,11 +247,19 @@ defmodule Calendrical.Shift do
   end
 
   defp next_year(calendar, year) do
-    if year == -1 and not calendar.info().year_zero?, do: 1, else: year + 1
+    if year == -1 and not calendar.info().year_zero? do
+      1
+    else
+      year + 1
+    end
   end
 
   defp previous_year(calendar, year) do
-    if year == 1 and not calendar.info().year_zero?, do: -1, else: year - 1
+    if year == 1 and not calendar.info().year_zero? do
+      -1
+    else
+      year - 1
+    end
   end
 
   defp clamp_day(calendar, year, month, day, options) do

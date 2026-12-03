@@ -15,7 +15,7 @@ defmodule Calendrical.CachesTest do
       end
 
     assert [_ | _] = types
-    assert Enum.reject(types, &:persistent_term.get({Era, &1}, nil)) == []
+    assert [] = Enum.reject(types, &:persistent_term.get({Era, &1}, nil))
   end
 
   test "a call reads the era data it finds, and keeps none it works out" do
@@ -26,7 +26,7 @@ defmodule Calendrical.CachesTest do
       :persistent_term.erase(key)
       assert Era.era_data(Calendrical.Persian) == kept
       assert Calendrical.Persian.year_of_era(1403, 1, 1) == {1403, 0}
-      assert :persistent_term.get(key, nil) == nil
+      assert is_nil(:persistent_term.get(key, nil))
     after
       Era.keep_era_data()
     end
@@ -57,7 +57,7 @@ defmodule Calendrical.CachesTest do
     assert :ets.lookup(Calendrical.YearCache, {:calendar_module, Calendrical.Hebrew}) ==
              [{{:calendar_module, Calendrical.Hebrew}, true}]
 
-    assert :ets.lookup(Calendrical.YearCache, {:calendar_module, Enum}) == []
+    assert [] = :ets.lookup(Calendrical.YearCache, {:calendar_module, Enum})
   end
 
   test "sampled month lengths are kept in the cache table, and declared ones are not" do
@@ -72,7 +72,7 @@ defmodule Calendrical.CachesTest do
     declared = Calendrical.Islamic.Rgsa.info().month_lengths
     assert %{} = declared
     assert Calendrical.Month.lengths(Calendrical.Islamic.Rgsa) == declared
-    assert :ets.lookup(Calendrical.YearCache, {:month_lengths, Calendrical.Islamic.Rgsa}) == []
+    assert [] = :ets.lookup(Calendrical.YearCache, {:month_lengths, Calendrical.Islamic.Rgsa})
   end
 
   # The `:persistent_term` keys a Calendrical module owns.

@@ -69,8 +69,9 @@ defmodule Calendrical.LocalizeExtendedYearTest do
     Calendrical.Reform.Sweden.Transitional
   ]
 
-  defp format(value, pattern),
-    do: Localize.Date.to_string(value, format: pattern, locale: :en)
+  defp format(value, pattern) do
+    Localize.Date.to_string(value, format: pattern, locale: :en)
+  end
 
   describe "u" do
     test "is ICU4C's in the calendars both number alike" do

@@ -348,6 +348,9 @@ defmodule Calendrical.Islamic.UmmAlQura.Astronomical do
   * `{:error, %Calendrical.AstronomyError{}}` where the sun does not set
     at Mecca that day.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for a `date` that is
+    not a `t:Date.t/0`.
+
   ### Examples
 
       iex> {:ok, evaluation} =
@@ -396,6 +399,15 @@ defmodule Calendrical.Islamic.UmmAlQura.Astronomical do
 
       {:ok, result}
     end
+  end
+
+  def evaluate_era_4_conditions(date) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :evaluate_era_4_conditions, 1},
+       argument: :date,
+       value: date
+     )}
   end
 
   # Sunset and moonset in Mecca on `date`, in UTC, for the centre of the

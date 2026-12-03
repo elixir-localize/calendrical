@@ -97,6 +97,26 @@ defmodule Calendrical.CoverageMainTest do
              ) == "night"
     end
 
+    test "a day period that cannot be named is an error" do
+      assert {:error, %Calendrical.MissingFieldsError{fields: [hour: nil]}} =
+               Calendrical.localize(~D[2019-06-01], :day_period, locale: :en)
+
+      assert {:error, %Calendrical.MissingFieldsError{}} =
+               Calendrical.localize(%{hour: nil, calendar: Calendrical.Gregorian}, :day_period)
+
+      assert {:error, %Calendrical.NotDefinedError{question: :day_periods, value: :bogus}} =
+               Calendrical.localize(:bogus, :day_periods, locale: :en)
+
+      assert {:error, %Calendrical.NotDefinedError{}} =
+               Calendrical.localize(~D[2019-06-01], :day_periods, locale: :en)
+    end
+
+    test "calendar_module?/1 is false for a term that is not an atom" do
+      for term <- ["gregorian", 1, nil, %{}, {:x}] do
+        refute Calendrical.calendar_module?(term)
+      end
+    end
+
     test "cyclic_year for the Chinese calendar and numeric fallback" do
       {:ok, chinese_date} = Date.convert(~D[2026-07-05], Calendrical.Chinese)
 
@@ -741,7 +761,7 @@ defmodule Calendrical.CoverageMainTest do
       assert Calendrical.default_calendar() == Calendrical.Gregorian
       assert Calendrical.default_clamp() == true
       assert Calendrical.default_cldr_calendar() == :gregorian
-      assert Calendrical.cldr_backend_provider(nil) == nil
+      assert is_nil(Calendrical.cldr_backend_provider(nil))
     end
 
     test "calendar_module?/1" do

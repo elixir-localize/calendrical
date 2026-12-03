@@ -39,6 +39,9 @@ defmodule Calendrical.Week do
   @doc """
   Returns the week-year and the week of the year a date is in.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -93,6 +96,9 @@ defmodule Calendrical.Week do
   whichever calendar names it: the week of the Gregorian year, from
   Monday, holding at least four days of it.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -122,6 +128,9 @@ defmodule Calendrical.Week do
 
   @doc """
   Returns the month and the week of the month a date is in.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -172,6 +181,9 @@ defmodule Calendrical.Week do
   @doc """
   Returns the number of weeks in a year of the calendar.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -205,13 +217,19 @@ defmodule Calendrical.Week do
     end
   end
 
-  def weeks_in_year(_calendar, nil),
-    do: {:error, Calendrical.missing_year_error("weeks_in_year", nil)}
+  def weeks_in_year(_calendar, nil) do
+    {:error, Calendrical.missing_year_error("weeks_in_year", nil)}
+  end
 
-  def weeks_in_year(calendar, year), do: invalid_date(calendar, year: year)
+  def weeks_in_year(calendar, year) do
+    invalid_date(calendar, year: year)
+  end
 
   @doc """
   Returns the days of a week of a year of the calendar.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -252,21 +270,27 @@ defmodule Calendrical.Week do
     |> invalid_unless_range(calendar, year, week)
   end
 
-  def week(calendar, year, week) when is_integer(year) and is_integer(week),
-    do: invalid_date(calendar, year: year, week: week)
+  def week(calendar, year, week) when is_integer(year) and is_integer(week) do
+    invalid_date(calendar, year: year, week: week)
+  end
 
-  def week(_calendar, year, week) when is_nil(year) or is_nil(week),
-    do:
-      {:error,
-       Calendrical.MissingFieldsError.exception(
-         function: "week",
-         fields: [year: year, week: week]
-       )}
+  def week(_calendar, year, week) when is_nil(year) or is_nil(week) do
+    {:error,
+     Calendrical.MissingFieldsError.exception(
+       function: "week",
+       fields: [year: year, week: week]
+     )}
+  end
 
-  def week(calendar, year, week), do: invalid_date(calendar, year: year, week: week)
+  def week(calendar, year, week) do
+    invalid_date(calendar, year: year, week: week)
+  end
 
   @doc """
   Returns the weeks of a month of a year of the calendar, in order.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -315,6 +339,9 @@ defmodule Calendrical.Week do
   Returns the date of a day of a week of a week-year: the inverse of
   `week_date_from_date/4`.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -355,11 +382,15 @@ defmodule Calendrical.Week do
     end
   end
 
-  def date_from_week_date(calendar, week_year, week, day),
-    do: invalid_date(calendar, week_year: week_year, week: week, day_of_week: day)
+  def date_from_week_date(calendar, week_year, week, day) do
+    invalid_date(calendar, week_year: week_year, week: week, day_of_week: day)
+  end
 
   @doc """
   Returns the week-year, the week and the day of the week of a date.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -390,12 +421,16 @@ defmodule Calendrical.Week do
     end
   end
 
-  def week_date_from_date(calendar, year, month, day),
-    do: invalid_date(calendar, {year, month, day})
+  def week_date_from_date(calendar, year, month, day) do
+    invalid_date(calendar, {year, month, day})
+  end
 
   @doc """
   Returns the number of weeks in a week-year, as `date_from_week_date/4`
   counts them: as many as the year has.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -423,8 +458,9 @@ defmodule Calendrical.Week do
     end
   end
 
-  def weeks_in_week_year(calendar, week_year),
-    do: invalid_date(calendar, week_year: week_year)
+  def weeks_in_week_year(calendar, week_year) do
+    invalid_date(calendar, week_year: week_year)
+  end
 
   # The first and last days of a year, in ISO days.
   defp year_bounds(calendar, year) do
@@ -491,11 +527,19 @@ defmodule Calendrical.Week do
   end
 
   defp next_month(calendar, year, month) do
-    if month < calendar.months_in_year(year), do: {year, month + 1}, else: {year + 1, 1}
+    if month < calendar.months_in_year(year) do
+      {year, month + 1}
+    else
+      {year + 1, 1}
+    end
   end
 
   defp previous_month(calendar, year, month) do
-    if month > 1, do: {year, month - 1}, else: {year - 1, calendar.months_in_year(year - 1)}
+    if month > 1 do
+      {year, month - 1}
+    else
+      {year - 1, calendar.months_in_year(year - 1)}
+    end
   end
 
   # The first day of the week 1 that holds, or follows, a period's first
@@ -509,7 +553,12 @@ defmodule Calendrical.Week do
 
       %{first_day: first_day, min_days_in_first_week: min_days} ->
         start = first - (day_of_week(first, first_day) - 1)
-        if first - start <= @days_in_week - min_days, do: start, else: start + @days_in_week
+
+        if first - start <= @days_in_week - min_days do
+          start
+        else
+          start + @days_in_week
+        end
     end
   end
 
@@ -517,6 +566,9 @@ defmodule Calendrical.Week do
   Returns the day of the week of a date, as `c:Calendar.day_of_week/4`
   answers it: the day's number from the day weeks begin on, with the first
   and the last day of the week.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -598,27 +650,33 @@ defmodule Calendrical.Week do
 
   defp iso_days(calendar, _function, year, month, day)
        when is_integer(year) and is_integer(month) and is_integer(day) do
-    if calendar.valid_date?(year, month, day),
-      do: {:ok, calendar.date_to_iso_days(year, month, day)},
-      else: invalid_date(calendar, {year, month, day})
+    if calendar.valid_date?(year, month, day) do
+      {:ok, calendar.date_to_iso_days(year, month, day)}
+    else
+      invalid_date(calendar, {year, month, day})
+    end
   end
 
   # A date missing a field is a partial date, named in the error; a field
   # that is not a number at all is no date.
   defp iso_days(_calendar, function, year, month, day)
-       when is_nil(year) or is_nil(month) or is_nil(day),
-       do: {:error, Calendrical.missing_date_error(function, year, month, day)}
+       when is_nil(year) or is_nil(month) or is_nil(day) do
+    {:error, Calendrical.missing_date_error(function, year, month, day)}
+  end
 
-  defp iso_days(calendar, _function, year, month, day),
-    do: invalid_date(calendar, {year, month, day})
+  defp iso_days(calendar, _function, year, month, day) do
+    invalid_date(calendar, {year, month, day})
+  end
 
   # The dates of the days from `first` to `last`, cut to the days that have
   # a date of their own in a composite calendar, or nil where none has.
   defp range(calendar, first, last) do
     days =
-      if Common.composite?(calendar),
-        do: Common.dated_days(calendar, first, last),
-        else: {first, last}
+      if Common.composite?(calendar) do
+        Common.dated_days(calendar, first, last)
+      else
+        {first, last}
+      end
 
     case days do
       {first, last} -> Date.range(date(calendar, first), date(calendar, last))
@@ -626,11 +684,17 @@ defmodule Calendrical.Week do
     end
   end
 
-  defp invalid_unless_range(%Date.Range{} = range, _calendar, _year, _week), do: range
-  defp invalid_unless_range({:error, _exception} = error, _calendar, _year, _week), do: error
+  defp invalid_unless_range(%Date.Range{} = range, _calendar, _year, _week) do
+    range
+  end
 
-  defp invalid_unless_range(_no_range, calendar, year, week),
-    do: invalid_date(calendar, year: year, week: week)
+  defp invalid_unless_range({:error, _exception} = error, _calendar, _year, _week) do
+    error
+  end
+
+  defp invalid_unless_range(_no_range, calendar, year, week) do
+    invalid_date(calendar, year: year, week: week)
+  end
 
   defp invalid_date(calendar, value) do
     {:error, Calendrical.InvalidDateError.exception(calendar: calendar, value: value)}

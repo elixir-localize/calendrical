@@ -47,7 +47,7 @@ defmodule Calendrical.CalendarArgumentConformanceTest do
     listed = MapSet.new(calls(), &elem(&1, 0))
     missing = Enum.reject(calendar_functions(), &MapSet.member?(listed, &1))
 
-    assert missing == [],
+    assert match?([], missing),
            "public functions with a calendar argument or a :calendar option " <>
              "that this test does not check: #{inspect(missing)}"
   end
@@ -56,7 +56,7 @@ defmodule Calendrical.CalendarArgumentConformanceTest do
     documented = MapSet.new(calendar_functions())
     unknown = Enum.reject(calls(), &MapSet.member?(documented, elem(&1, 0)))
 
-    assert Enum.map(unknown, &elem(&1, 0)) == []
+    assert [] = Enum.map(unknown, &elem(&1, 0))
   end
 
   test "each listed function refuses what is no calendar module" do
@@ -67,7 +67,7 @@ defmodule Calendrical.CalendarArgumentConformanceTest do
         failure
       end
 
-    assert failures == [], Enum.join(failures, "\n")
+    assert match?([], failures), Enum.join(failures, "\n")
   end
 
   test "each listed function answers for a calendar module" do
@@ -78,7 +78,7 @@ defmodule Calendrical.CalendarArgumentConformanceTest do
         failure
       end
 
-    assert failures == [], Enum.join(failures, "\n")
+    assert match?([], failures), Enum.join(failures, "\n")
   end
 
   # A call of each function with the calendar given, how it refuses one

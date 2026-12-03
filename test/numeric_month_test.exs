@@ -25,8 +25,9 @@ defmodule Calendrical.NumericMonthTest do
 
   use ExUnit.Case, async: true
 
-  defp written(%Date{year: year, month: month, day: day, calendar: calendar}),
-    do: {calendar.cardinal_day(year, month, day), calendar.numeric_month(year, month, day)}
+  defp written(%Date{year: year, month: month, day: day, calendar: calendar}) do
+    {calendar.cardinal_day(year, month, day), calendar.numeric_month(year, month, day)}
+  end
 
   describe "the day and the month a date is written with in figures" do
     test "are its fields in a calendar that numbers its months as it writes them" do

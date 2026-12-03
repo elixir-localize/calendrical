@@ -20,8 +20,16 @@ defmodule Calendrical.Compiler.StandardCallbacks do
 
   defmacro __using__(options) do
     impl? = Keyword.get(options, :impl, true)
-    impl = if impl?, do: quote(do: @impl(Calendrical))
-    calendar_impl = if impl?, do: quote(do: @impl(Calendar))
+
+    impl =
+      if impl? do
+        quote(do: @impl(Calendrical))
+      end
+
+    calendar_impl =
+      if impl? do
+        quote(do: @impl(Calendar))
+      end
 
     quote location: :keep do
       @doc """
@@ -38,7 +46,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def cldr_calendar_type, do: info().cldr_calendar_type
+      def cldr_calendar_type do
+        info().cldr_calendar_type
+      end
 
       @doc """
       Returns the CLDR calendar type that names this calendar's eras, as
@@ -54,7 +64,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def era_calendar_type, do: info().era_calendar_type
+      def era_calendar_type do
+        info().era_calendar_type
+      end
 
       @doc """
       Returns the calendar a date written for this calendar is parsed in,
@@ -70,7 +82,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def parsing_calendar, do: info().parsing_calendar
+      def parsing_calendar do
+        info().parsing_calendar
+      end
 
       @doc """
       Returns what this calendar's year is built of, `:month` or `:week`,
@@ -88,7 +102,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def calendar_base, do: Calendrical.Info.calendar_base(__MODULE__)
+      def calendar_base do
+        Calendrical.Info.calendar_base(__MODULE__)
+      end
 
       @doc """
       Returns the calendar module whose CLDR calendar type is the one
@@ -130,7 +146,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def months_in_ordinary_year, do: elem(info().months_in_year, 0)
+      def months_in_ordinary_year do
+        elem(info().months_in_year, 0)
+      end
 
       @doc """
       Returns the CLDR calendar type whose data names a date's months and
@@ -153,8 +171,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def cldr_calendar_type(year, month, day),
-        do: Calendrical.Info.cldr_calendar_type(__MODULE__, year, month, day)
+      def cldr_calendar_type(year, month, day) do
+        Calendrical.Info.cldr_calendar_type(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the calendars a date written for this calendar may be
@@ -174,7 +193,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def parsing_calendars, do: Calendrical.Info.parsing_calendars(__MODULE__)
+      def parsing_calendars do
+        Calendrical.Info.parsing_calendars(__MODULE__)
+      end
 
       @doc """
       Returns the number of months in a leap year: the most months a year
@@ -190,7 +211,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def months_in_leap_year, do: elem(info().months_in_year, 1)
+      def months_in_leap_year do
+        elem(info().months_in_year, 1)
+      end
 
       @doc """
       Returns the number of months in a year without a year: the count
@@ -217,7 +240,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def months_in_year, do: Calendrical.Info.months_in_year(__MODULE__)
+      def months_in_year do
+        Calendrical.Info.months_in_year(__MODULE__)
+      end
 
       @doc """
       Returns the position of a year's leap month, or `nil` where the
@@ -243,7 +268,10 @@ defmodule Calendrical.Compiler.StandardCallbacks do
 
       """
       unquote(impl)
-      def leap_month(_year), do: nil
+
+      def leap_month(_year) do
+        nil
+      end
 
       @doc """
       Returns the figures a date is written with: its own fields, in a
@@ -268,7 +296,10 @@ defmodule Calendrical.Compiler.StandardCallbacks do
 
       """
       unquote(impl)
-      def written_date(year, month, day), do: {year, month, day}
+
+      def written_date(year, month, day) do
+        {year, month, day}
+      end
 
       @doc """
       Returns the date of this calendar that written figures name: the
@@ -303,8 +334,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(impl)
 
-      def date_from_written_date(year, month, day),
-        do: Calendrical.Base.Written.own_date(__MODULE__, year, month, day)
+      def date_from_written_date(year, month, day) do
+        Calendrical.Base.Written.own_date(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the CLDR month of a month of a year: the index of its name
@@ -350,32 +382,35 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       def month_of_year(nil, month, day) do
         case days_in_month_bounds(month) do
           {_fewest, most} when is_integer(most) ->
-            if is_nil(day) or (is_integer(day) and day in 1..most//1),
-              do: Calendrical.Month.cldr_month(__MODULE__, month),
-              else:
-                {:error,
-                 Calendrical.InvalidDateError.exception(
-                   calendar: __MODULE__,
-                   value: [month: month, day: day]
-                 )}
+            if is_nil(day) or (is_integer(day) and day in 1..most//1) do
+              Calendrical.Month.cldr_month(__MODULE__, month)
+            else
+              {:error,
+               Calendrical.InvalidDateError.exception(
+                 calendar: __MODULE__,
+                 value: [month: month, day: day]
+               )}
+            end
 
           {:error, _no_such_month} = error ->
             error
         end
       end
 
-      def month_of_year(year, month, nil),
-        do: Calendrical.Month.cldr_month(__MODULE__, year, month)
+      def month_of_year(year, month, nil) do
+        Calendrical.Month.cldr_month(__MODULE__, year, month)
+      end
 
       def month_of_year(year, month, day) do
-        if Calendrical.Month.day_in_month?(__MODULE__, year, month, day),
-          do: Calendrical.Month.cldr_month(__MODULE__, year, month),
-          else:
-            {:error,
-             Calendrical.InvalidDateError.exception(
-               calendar: __MODULE__,
-               value: {year, month, day}
-             )}
+        if Calendrical.Month.day_in_month?(__MODULE__, year, month, day) do
+          Calendrical.Month.cldr_month(__MODULE__, year, month)
+        else
+          {:error,
+           Calendrical.InvalidDateError.exception(
+             calendar: __MODULE__,
+             value: {year, month, day}
+           )}
+        end
       end
 
       @doc """
@@ -405,7 +440,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidMonthError{}} = #{inspect(__MODULE__)}.cldr_month(date.year, 99)
 
       """
-      def cldr_month(year, month), do: Calendrical.Month.cldr_month(__MODULE__, year, month)
+      def cldr_month(year, month) do
+        Calendrical.Month.cldr_month(__MODULE__, year, month)
+      end
 
       @doc """
       Returns the CLDR month a month of the year names without a year
@@ -429,7 +466,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def cardinal_month(month), do: Calendrical.Month.cldr_month(__MODULE__, month)
+      def cardinal_month(month) do
+        Calendrical.Month.cldr_month(__MODULE__, month)
+      end
 
       @doc """
       Returns this calendar's own names for its eras in a locale, or
@@ -726,8 +765,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def traditional_leap_month(year),
-        do: Calendrical.Month.traditional_leap_month(__MODULE__, year)
+      def traditional_leap_month(year) do
+        Calendrical.Month.traditional_leap_month(__MODULE__, year)
+      end
 
       @doc """
       Returns a year's months in order, named traditionally
@@ -751,7 +791,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def traditional_months(year), do: Calendrical.Month.traditional_months(__MODULE__, year)
+      def traditional_months(year) do
+        Calendrical.Month.traditional_months(__MODULE__, year)
+      end
 
       @doc """
       Returns a month of a year as this calendar names it
@@ -779,8 +821,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidMonthError{}} = #{inspect(__MODULE__)}.traditional_month(date.year, 99)
 
       """
-      def traditional_month(year, month),
-        do: Calendrical.Month.traditional_month(__MODULE__, year, month)
+      def traditional_month(year, month) do
+        Calendrical.Month.traditional_month(__MODULE__, year, month)
+      end
 
       @doc """
       Returns the position of a traditional month in a year
@@ -810,8 +853,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidMonthError{}} = #{inspect(__MODULE__)}.month_from_traditional(date.year, 99)
 
       """
-      def month_from_traditional(year, traditional_month),
-        do: Calendrical.Month.month_from_traditional(__MODULE__, year, traditional_month)
+      def month_from_traditional(year, traditional_month) do
+        Calendrical.Month.month_from_traditional(__MODULE__, year, traditional_month)
+      end
 
       @doc """
       Returns the date of a day of a year, counted from the year's first
@@ -840,8 +884,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.date_from_day_of_year(date.year, 1000)
 
       """
-      def date_from_day_of_year(year, day_of_year),
-        do: Calendrical.Base.Common.date_from_day_of_year(__MODULE__, year, day_of_year)
+      def date_from_day_of_year(year, day_of_year) do
+        Calendrical.Base.Common.date_from_day_of_year(__MODULE__, year, day_of_year)
+      end
 
       @doc """
       Returns the days of a named month in a year
@@ -870,8 +915,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           []
 
       """
-      def named_month(year, named_month),
-        do: Calendrical.Month.named_month(__MODULE__, year, named_month)
+      def named_month(year, named_month) do
+        Calendrical.Month.named_month(__MODULE__, year, named_month)
+      end
 
       @doc """
       Returns the fewest and the most months a year has
@@ -890,7 +936,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def months_in_year_bounds, do: Calendrical.Month.months_in_year_bounds(__MODULE__)
+      def months_in_year_bounds do
+        Calendrical.Month.months_in_year_bounds(__MODULE__)
+      end
 
       @doc """
       Returns the fewest and the most days a month has in any year
@@ -916,8 +964,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidMonthError{}} = #{inspect(__MODULE__)}.days_in_month_bounds(99)
 
       """
-      def days_in_month_bounds(month),
-        do: Calendrical.Month.days_in_month_bounds(__MODULE__, month)
+      def days_in_month_bounds(month) do
+        Calendrical.Month.days_in_month_bounds(__MODULE__, month)
+      end
 
       @doc """
       Returns the number of days in a month without a year
@@ -957,7 +1006,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
          Calendrical.MissingFieldsError.exception(function: "days_in_month", fields: [month: nil])}
       end
 
-      def days_in_month(month), do: Calendrical.Month.days_in_month(__MODULE__, month)
+      def days_in_month(month) do
+        Calendrical.Month.days_in_month(__MODULE__, month)
+      end
 
       @doc """
       Returns the months a year has, as runs of their numbers
@@ -980,7 +1031,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def month_numbers(year), do: Calendrical.Month.month_numbers(__MODULE__, year)
+      def month_numbers(year) do
+        Calendrical.Month.month_numbers(__MODULE__, year)
+      end
 
       @doc """
       Returns the days a month of a year has, as runs of their numbers
@@ -1008,7 +1061,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           []
 
       """
-      def day_numbers(year, month), do: Calendrical.Month.day_numbers(__MODULE__, year, month)
+      def day_numbers(year, month) do
+        Calendrical.Month.day_numbers(__MODULE__, year, month)
+      end
 
       @doc """
       Returns the week-year and the week of the year a date is in
@@ -1038,8 +1093,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.week_of_year(date.year, date.month, 0)
 
       """
-      def week_of_year(year, month, day),
-        do: Calendrical.Week.week_of_year(__MODULE__, year, month, day)
+      def week_of_year(year, month, day) do
+        Calendrical.Week.week_of_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the ISO 8601 week-year and week of the day a date names
@@ -1062,8 +1118,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           {2024, 22}
 
       """
-      def iso_week_of_year(year, month, day),
-        do: Calendrical.Week.iso_week_of_year(__MODULE__, year, month, day)
+      def iso_week_of_year(year, month, day) do
+        Calendrical.Week.iso_week_of_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the month and the week of the month a date is in
@@ -1088,8 +1145,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def week_of_month(year, month, day),
-        do: Calendrical.Week.week_of_month(__MODULE__, year, month, day)
+      def week_of_month(year, month, day) do
+        Calendrical.Week.week_of_month(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the number of weeks in a year (`Calendrical.Week.weeks_in_year/2`).
@@ -1112,7 +1170,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def weeks_in_year(year), do: Calendrical.Week.weeks_in_year(__MODULE__, year)
+      def weeks_in_year(year) do
+        Calendrical.Week.weeks_in_year(__MODULE__, year)
+      end
 
       @doc """
       Returns the seven days of a week of a year (`Calendrical.Week.week/3`).
@@ -1145,7 +1205,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.week(date.year, 0)
 
       """
-      def week(year, week), do: Calendrical.Week.week(__MODULE__, year, week)
+      def week(year, week) do
+        Calendrical.Week.week(__MODULE__, year, week)
+      end
 
       @doc """
       Returns the weeks of a month of a year in order
@@ -1173,8 +1235,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidMonthError{}} = #{inspect(__MODULE__)}.weeks_of_month(date.year, 99)
 
       """
-      def weeks_of_month(year, month),
-        do: Calendrical.Week.weeks_of_month(__MODULE__, year, month)
+      def weeks_of_month(year, month) do
+        Calendrical.Week.weeks_of_month(__MODULE__, year, month)
+      end
 
       @doc """
       Returns the date of a day of a week of a week-year
@@ -1206,8 +1269,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.date_from_week_date(date.year, 1, 8)
 
       """
-      def date_from_week_date(week_year, week, day),
-        do: Calendrical.Week.date_from_week_date(__MODULE__, week_year, week, day)
+      def date_from_week_date(week_year, week, day) do
+        Calendrical.Week.date_from_week_date(__MODULE__, week_year, week, day)
+      end
 
       @doc """
       Returns the week-year, the week and the day of the week of a date
@@ -1232,8 +1296,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def week_date_from_date(year, month, day),
-        do: Calendrical.Week.week_date_from_date(__MODULE__, year, month, day)
+      def week_date_from_date(year, month, day) do
+        Calendrical.Week.week_date_from_date(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the number of weeks in a week-year
@@ -1257,8 +1322,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def weeks_in_week_year(week_year),
-        do: Calendrical.Week.weeks_in_week_year(__MODULE__, week_year)
+      def weeks_in_week_year(week_year) do
+        Calendrical.Week.weeks_in_week_year(__MODULE__, week_year)
+      end
 
       @doc """
       Returns the days of a year (`Calendrical.Period.year/2`).
@@ -1286,7 +1352,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.MissingFieldsError{}} = #{inspect(__MODULE__)}.year(nil)
 
       """
-      def year(year), do: Calendrical.Period.year(__MODULE__, year)
+      def year(year) do
+        Calendrical.Period.year(__MODULE__, year)
+      end
 
       @doc """
       Returns the days of a quarter of a year (`Calendrical.Period.quarter/3`).
@@ -1318,7 +1386,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.quarter(date.year, 5)
 
       """
-      def quarter(year, quarter), do: Calendrical.Period.quarter(__MODULE__, year, quarter)
+      def quarter(year, quarter) do
+        Calendrical.Period.quarter(__MODULE__, year, quarter)
+      end
 
       @doc """
       Returns the days of a quadrimester of a year
@@ -1350,8 +1420,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.quadrimester(date.year, 4)
 
       """
-      def quadrimester(year, quadrimester),
-        do: Calendrical.Period.quadrimester(__MODULE__, year, quadrimester)
+      def quadrimester(year, quadrimester) do
+        Calendrical.Period.quadrimester(__MODULE__, year, quadrimester)
+      end
 
       @doc """
       Returns the days of a semester of a year (`Calendrical.Period.semester/3`).
@@ -1382,7 +1453,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.semester(date.year, 3)
 
       """
-      def semester(year, semester), do: Calendrical.Period.semester(__MODULE__, year, semester)
+      def semester(year, semester) do
+        Calendrical.Period.semester(__MODULE__, year, semester)
+      end
 
       @doc """
       Returns the days of a month of a year (`Calendrical.Period.month/3`).
@@ -1410,7 +1483,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.InvalidDateError{}} = #{inspect(__MODULE__)}.month(date.year, 99)
 
       """
-      def month(year, month), do: Calendrical.Period.month(__MODULE__, year, month)
+      def month(year, month) do
+        Calendrical.Period.month(__MODULE__, year, month)
+      end
 
       @doc """
       Returns the quarter of the year a date falls in
@@ -1442,8 +1517,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def quarter_of_year(year, month, day),
-        do: Calendrical.Period.quarter_of_year(__MODULE__, year, month, day)
+      def quarter_of_year(year, month, day) do
+        Calendrical.Period.quarter_of_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the day of the year of a date (`Calendrical.Period.day_of_year/4`).
@@ -1475,8 +1551,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def day_of_year(year, month, day),
-        do: Calendrical.Period.day_of_year(__MODULE__, year, month, day)
+      def day_of_year(year, month, day) do
+        Calendrical.Period.day_of_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the number of days in a year (`Calendrical.Period.days_in_year/2`).
@@ -1504,7 +1581,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.MissingFieldsError{}} = #{inspect(__MODULE__)}.days_in_year(nil)
 
       """
-      def days_in_year(year), do: Calendrical.Period.days_in_year(__MODULE__, year)
+      def days_in_year(year) do
+        Calendrical.Period.days_in_year(__MODULE__, year)
+      end
 
       @doc """
       Returns the number of periods in a year: its months.
@@ -1525,7 +1604,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def periods_in_year(year), do: months_in_year(year)
+      def periods_in_year(year) do
+        months_in_year(year)
+      end
 
       @doc """
       Returns the number of days in a week.
@@ -1540,7 +1621,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           7
 
       """
-      def days_in_week, do: 7
+      def days_in_week do
+        7
+      end
 
       @doc """
       Returns the dates of this calendar, earliest first, whose month and
@@ -1555,7 +1638,10 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       ### Returns
 
       * A list of zero, one or two `t:Date.t/0` of this calendar, earliest
-        first, since this calendar's years and the Gregorian years drift.
+        first, since this calendar's years and the Gregorian years drift, or
+
+      * `{:error, %Calendrical.InvalidArgumentError{}}` for a
+        `gregorian_year`, `month` or `day` that is not an integer.
 
       ### Examples
 
@@ -1564,8 +1650,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def dates_in_gregorian_year(gregorian_year, month, day),
-        do: Calendrical.generic_dates_in_gregorian_year(__MODULE__, gregorian_year, month, day)
+      def dates_in_gregorian_year(gregorian_year, month, day) do
+        Calendrical.generic_dates_in_gregorian_year(__MODULE__, gregorian_year, month, day)
+      end
 
       @doc """
       Returns the day of the week of a date (`Calendrical.Week.day_of_week/5`).
@@ -1601,8 +1688,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def day_of_week(year, month, day, starting_on),
-        do: Calendrical.Week.day_of_week(__MODULE__, year, month, day, starting_on)
+      def day_of_week(year, month, day, starting_on) do
+        Calendrical.Week.day_of_week(__MODULE__, year, month, day, starting_on)
+      end
 
       @doc """
       Returns the year of era and era of a year (`Calendrical.Era.year_of_era/2`).
@@ -1630,7 +1718,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def year_of_era(year), do: Calendrical.Era.year_of_era(__MODULE__, year)
+      def year_of_era(year) do
+        Calendrical.Era.year_of_era(__MODULE__, year)
+      end
 
       @doc """
       Returns the year of era and era of a date (`Calendrical.Era.year_of_era/4`).
@@ -1662,8 +1752,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def year_of_era(year, month, day),
-        do: Calendrical.Era.default_year_of_era(__MODULE__, year, month, day)
+      def year_of_era(year, month, day) do
+        Calendrical.Era.default_year_of_era(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the day of era and era of a date (`Calendrical.Era.day_of_era/4`).
@@ -1697,8 +1788,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def day_of_era(year, month, day),
-        do: Calendrical.Era.default_day_of_era(__MODULE__, year, month, day)
+      def day_of_era(year, month, day) do
+        Calendrical.Era.default_day_of_era(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the extended year of a date (`Calendrical.Era.extended_year/4`).
@@ -1726,8 +1818,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.MissingFieldsError{}} = #{inspect(__MODULE__)}.extended_year(nil, 1, 1)
 
       """
-      def extended_year(year, month, day),
-        do: Calendrical.Era.extended_year(__MODULE__, year, month, day)
+      def extended_year(year, month, day) do
+        Calendrical.Era.extended_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the related Gregorian year of a date
@@ -1755,8 +1848,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def related_gregorian_year(year, month, day),
-        do: Calendrical.Era.related_gregorian_year(__MODULE__, year, month, day)
+      def related_gregorian_year(year, month, day) do
+        Calendrical.Era.related_gregorian_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the cyclic year of a date (`Calendrical.Era.cyclic_year/4`).
@@ -1787,8 +1881,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           iex> {:error, %Calendrical.MissingFieldsError{}} = #{inspect(__MODULE__)}.cyclic_year(nil, 1, 1)
 
       """
-      def cyclic_year(year, month, day),
-        do: Calendrical.Era.cyclic_year(__MODULE__, year, month, day)
+      def cyclic_year(year, month, day) do
+        Calendrical.Era.cyclic_year(__MODULE__, year, month, day)
+      end
 
       @doc """
       Returns the number of whole units between two dates, counted
@@ -1827,8 +1922,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(impl)
 
-      def diff(from, to, date_part),
-        do: Calendrical.Base.Common.diff(__MODULE__, from, to, date_part)
+      def diff(from, to, date_part) do
+        Calendrical.Base.Common.diff(__MODULE__, from, to, date_part)
+      end
 
       @doc """
       Converts a naive datetime of this calendar to ISO days and a day
@@ -1922,7 +2018,10 @@ defmodule Calendrical.Compiler.StandardCallbacks do
 
       """
       unquote(calendar_impl)
-      def parse_date(string), do: Calendrical.Parse.parse_date(string, __MODULE__)
+
+      def parse_date(string) do
+        Calendrical.Parse.parse_date(string, __MODULE__)
+      end
 
       @doc """
       Parses a UTC datetime written in this calendar's own notation.
@@ -1958,7 +2057,10 @@ defmodule Calendrical.Compiler.StandardCallbacks do
 
       """
       unquote(calendar_impl)
-      def parse_utc_datetime(string), do: Calendrical.Parse.parse_utc_datetime(string, __MODULE__)
+
+      def parse_utc_datetime(string) do
+        Calendrical.Parse.parse_utc_datetime(string, __MODULE__)
+      end
 
       @doc """
       Parses a naive datetime written in this calendar's own notation.
@@ -1992,8 +2094,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def parse_naive_datetime(string),
-        do: Calendrical.Parse.parse_naive_datetime(string, __MODULE__)
+      def parse_naive_datetime(string) do
+        Calendrical.Parse.parse_naive_datetime(string, __MODULE__)
+      end
 
       @doc """
       Shifts a date by a duration: its years and months together, as
@@ -2019,8 +2122,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def shift_date(year, month, day, duration),
-        do: Calendrical.shift_date(year, month, day, __MODULE__, duration)
+      def shift_date(year, month, day, duration) do
+        Calendrical.shift_date(year, month, day, __MODULE__, duration)
+      end
 
       @doc """
       Shifts a time by a duration, as `Calendar.ISO` does.
@@ -2044,8 +2148,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
       """
       unquote(calendar_impl)
 
-      def shift_time(hour, minute, second, microsecond, duration),
-        do: Calendar.ISO.shift_time(hour, minute, second, microsecond, duration)
+      def shift_time(hour, minute, second, microsecond, duration) do
+        Calendar.ISO.shift_time(hour, minute, second, microsecond, duration)
+      end
 
       @doc """
       Shifts a naive datetime by a duration: its date as `shift_date/4`
@@ -2182,38 +2287,39 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def add(year, month, day, hour, minute, second, microsecond, :year, step),
-        do:
-          add_time(
-            shift(year, month, day, :years, step, clamp: true),
-            hour,
-            minute,
-            second,
-            microsecond
-          )
+      def add(year, month, day, hour, minute, second, microsecond, :year, step) do
+        add_time(
+          shift(year, month, day, :years, step, clamp: true),
+          hour,
+          minute,
+          second,
+          microsecond
+        )
+      end
 
-      def add(year, month, day, hour, minute, second, microsecond, :quarter, step),
-        do:
-          add_time(
-            shift(year, month, day, :quarters, step, clamp: true),
-            hour,
-            minute,
-            second,
-            microsecond
-          )
+      def add(year, month, day, hour, minute, second, microsecond, :quarter, step) do
+        add_time(
+          shift(year, month, day, :quarters, step, clamp: true),
+          hour,
+          minute,
+          second,
+          microsecond
+        )
+      end
 
-      def add(year, month, day, hour, minute, second, microsecond, :month, step),
-        do:
-          add_time(
-            shift(year, month, day, :months, step, clamp: true),
-            hour,
-            minute,
-            second,
-            microsecond
-          )
+      def add(year, month, day, hour, minute, second, microsecond, :month, step) do
+        add_time(
+          shift(year, month, day, :months, step, clamp: true),
+          hour,
+          minute,
+          second,
+          microsecond
+        )
+      end
 
-      defp add_time({year, month, day}, hour, minute, second, microsecond),
-        do: {year, month, day, hour, minute, second, microsecond}
+      defp add_time({year, month, day}, hour, minute, second, microsecond) do
+        {year, month, day, hour, minute, second, microsecond}
+      end
 
       @doc """
       Returns the number of years after which this calendar's years
@@ -2236,7 +2342,9 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           true
 
       """
-      def years_in_cycle, do: Calendrical.Info.years_in_cycle(__MODULE__)
+      def years_in_cycle do
+        Calendrical.Info.years_in_cycle(__MODULE__)
+      end
 
       @doc """
       Returns the day of a solar term of a Gregorian year, reckoned at the
@@ -2267,13 +2375,13 @@ defmodule Calendrical.Compiler.StandardCallbacks do
           {:error, %Calendrical.InvalidSolarTermError{index: 25}}
 
       """
-      def solar_term(index, gregorian_year),
-        do:
-          Calendrical.Lunisolar.solar_term(
-            index,
-            gregorian_year,
-            Calendrical.Info.location(__MODULE__)
-          )
+      def solar_term(index, gregorian_year) do
+        Calendrical.Lunisolar.solar_term(
+          index,
+          gregorian_year,
+          Calendrical.Info.location(__MODULE__)
+        )
+      end
 
       defoverridable leap_month: 1,
                      written_date: 3,

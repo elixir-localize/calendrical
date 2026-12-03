@@ -34,9 +34,9 @@ defmodule Calendrical.MonthAndDayNumbersTest do
     end
 
     test "is no month for a year the calendar does not have, or what is no year" do
-      assert Calendrical.Reform.England.month_numbers(0) == []
-      assert Calendrical.Gregorian.month_numbers(nil) == []
-      assert Calendrical.Reform.England.month_numbers("1751") == []
+      assert [] = Calendrical.Reform.England.month_numbers(0)
+      assert [] = Calendrical.Gregorian.month_numbers(nil)
+      assert [] = Calendrical.Reform.England.month_numbers("1751")
     end
   end
 
@@ -55,11 +55,11 @@ defmodule Calendrical.MonthAndDayNumbersTest do
     end
 
     test "is no day for a month the year does not have, or what is no month" do
-      assert Calendrical.Gregorian.day_numbers(2026, 13) == []
-      assert Calendrical.Gregorian.day_numbers(2026, 0) == []
-      assert Calendrical.Reform.England.day_numbers(1751, 1) == []
-      assert Calendrical.Gregorian.day_numbers(nil, 1) == []
-      assert Calendrical.Reform.England.day_numbers(1751, "3") == []
+      assert [] = Calendrical.Gregorian.day_numbers(2026, 13)
+      assert [] = Calendrical.Gregorian.day_numbers(2026, 0)
+      assert [] = Calendrical.Reform.England.day_numbers(1751, 1)
+      assert [] = Calendrical.Gregorian.day_numbers(nil, 1)
+      assert [] = Calendrical.Reform.England.day_numbers(1751, "3")
     end
   end
 
@@ -75,11 +75,11 @@ defmodule Calendrical.MonthAndDayNumbersTest do
         assert last in 29..30
         assert calendar.month_numbers(1750) == [1..12]
 
-        assert calendar.month_numbers(10_000_000) == []
-        assert calendar.day_numbers(10_000_000, 1) == []
-        assert calendar.month_numbers(0) == []
-        assert calendar.day_numbers(1446, 13) == []
-        assert calendar.day_numbers(nil, 1) == []
+        assert [] = calendar.month_numbers(10_000_000)
+        assert [] = calendar.day_numbers(10_000_000, 1)
+        assert [] = calendar.month_numbers(0)
+        assert [] = calendar.day_numbers(1446, 13)
+        assert [] = calendar.day_numbers(nil, 1)
       end
     end
   end
@@ -125,7 +125,7 @@ defmodule Calendrical.MonthAndDayNumbersTest do
           month <- months do
         numbered = calendar.day_numbers(year, month) |> Enum.flat_map(&Enum.to_list/1)
 
-        assert numbered != []
+        assert [_ | _] = numbered
 
         for day <- 1..31 do
           assert calendar.valid_date?(year, month, day) == day in numbered,
@@ -135,12 +135,35 @@ defmodule Calendrical.MonthAndDayNumbersTest do
     end
   end
 
-  defp years(Calendrical.Hebrew), do: [5786, 5787]
-  defp years(Calendrical.Reform.England), do: [1750, 1751, 1752, 1760]
-  defp years(Calendrical.Julian.March25), do: [1750, 1751]
-  defp years(Calendrical.Coptic), do: [1742, 1743]
-  defp years(Calendrical.Islamic.Civil), do: [1447, 1448]
-  defp years(Calendrical.Persian), do: [1404, 1405]
-  defp years(Calendrical.Chinese), do: [4662, 4663]
-  defp years(_calendar), do: [2024, 2026]
+  defp years(Calendrical.Hebrew) do
+    [5786, 5787]
+  end
+
+  defp years(Calendrical.Reform.England) do
+    [1750, 1751, 1752, 1760]
+  end
+
+  defp years(Calendrical.Julian.March25) do
+    [1750, 1751]
+  end
+
+  defp years(Calendrical.Coptic) do
+    [1742, 1743]
+  end
+
+  defp years(Calendrical.Islamic.Civil) do
+    [1447, 1448]
+  end
+
+  defp years(Calendrical.Persian) do
+    [1404, 1405]
+  end
+
+  defp years(Calendrical.Chinese) do
+    [4662, 4663]
+  end
+
+  defp years(_calendar) do
+    [2024, 2026]
+  end
 end

@@ -90,10 +90,13 @@ defmodule Calendrical.Ethiopic do
   """
   @impl true
   @spec year_of_era(year, month, day) :: {integer(), 0..1} | Calendrical.date_error()
-  def year_of_era(year, _month, _day) when year >= 1, do: {year, 1}
+  def year_of_era(year, _month, _day) when year >= 1 do
+    {year, 1}
+  end
 
-  def year_of_era(year, _month, _day),
-    do: {Calendrical.Ethiopic.AmeteAlem.amete_alem_year(year), 0}
+  def year_of_era(year, _month, _day) do
+    {Calendrical.Ethiopic.AmeteAlem.amete_alem_year(year), 0}
+  end
 
   @doc """
   Returns the day-of-era and era for the given Ethiopic `year`,

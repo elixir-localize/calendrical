@@ -49,7 +49,11 @@ defmodule Calendrical.Base.Egyptian do
   # Egyptian-specific implementation is required.
 
   def days_in_month(year, 13) do
-    if leap_year?(year), do: 6, else: 5
+    if leap_year?(year) do
+      6
+    else
+      5
+    end
   end
 
   def days_in_month(_year, month) when month in @months_with_30_days do
@@ -57,7 +61,11 @@ defmodule Calendrical.Base.Egyptian do
   end
 
   def days_in_year(year) do
-    if leap_year?(year), do: 366, else: 365
+    if leap_year?(year) do
+      366
+    else
+      365
+    end
   end
 
   def leap_year?(year) when is_integer(year) do

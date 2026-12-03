@@ -48,7 +48,7 @@ defmodule Calendrical.Islamic.UmmAlQuraTest do
         "#{year}/#{month}: expected #{first_day}, #{days} days"
       end
 
-    assert failures == [],
+    assert match?([], failures),
            "#{length(failures)} months differ, first: #{Enum.join(Enum.take(failures, 10), "; ")}"
   end
 

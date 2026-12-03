@@ -54,7 +54,7 @@ defmodule Calendrical.HebrewTest do
       for _ <- 1..100 do
         iso_days = Enum.random(-200_000..900_000)
         gregorian = Date.from_gregorian_days(iso_days)
-        gregorian = %{gregorian | calendar: Calendrical.Gregorian}
+        gregorian = Date.convert!(gregorian, Calendrical.Gregorian)
 
         {:ok, hebrew} = Date.convert(gregorian, Hebrew)
         {:ok, back} = Date.convert(hebrew, Calendrical.Gregorian)
@@ -303,13 +303,13 @@ defmodule Calendrical.HebrewTest do
     test "the leap month" do
       assert Hebrew.leap_month(5784) == 6
       assert Hebrew.traditional_leap_month(5784) == 5
-      assert Hebrew.leap_month(5785) == nil
-      assert Hebrew.traditional_leap_month(5785) == nil
+      assert is_nil(Hebrew.leap_month(5785))
+      assert is_nil(Hebrew.traditional_leap_month(5785))
     end
 
     # The Date forms of leap_month/1 are gone in 2.0: it takes a year.
     test "leap_month/1 takes a year, not a date" do
-      assert Hebrew.leap_month(~D[5784-01-01 Calendrical.Hebrew]) == nil
+      assert is_nil(Hebrew.leap_month(~D[5784-01-01 Calendrical.Hebrew]))
     end
 
     test "invalid input is an error, never an exception" do
@@ -324,8 +324,8 @@ defmodule Calendrical.HebrewTest do
         assert {:error, %Calendrical.InvalidMonthError{}} =
                  Hebrew.lunar_month_of_year(bad_year, 1)
 
-        assert Hebrew.leap_month(bad_year) == nil
-        assert Hebrew.traditional_leap_month(bad_year) == nil
+        assert is_nil(Hebrew.leap_month(bad_year))
+        assert is_nil(Hebrew.traditional_leap_month(bad_year))
       end
 
       assert {:error, %Calendrical.InvalidMonthError{}} = Hebrew.lunar_month_of_year(5785, 13)

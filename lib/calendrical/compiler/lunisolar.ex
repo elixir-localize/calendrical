@@ -167,6 +167,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Creates a date in the lunisolar calendar as an ISO day number.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `year` is a year of the lunisolar calendar.
@@ -237,8 +240,9 @@ defmodule Calendrical.Lunisolar do
     end
   end
 
-  defp traditional_date(year, lunar_month, day, _epoch, _location_fun),
-    do: invalid_date(year, lunar_month, day)
+  defp traditional_date(year, lunar_month, day, _epoch, _location_fun) do
+    invalid_date(year, lunar_month, day)
+  end
 
   # A month the year does not have names no date.
   defp ordinal_month(year, lunar_month, day, leap_month) do
@@ -248,13 +252,17 @@ defmodule Calendrical.Lunisolar do
     end
   end
 
-  defp day_in_month(_year, _lunar_month, day, days_in_month) when day <= days_in_month, do: :ok
+  defp day_in_month(_year, _lunar_month, day, days_in_month) when day <= days_in_month do
+    :ok
+  end
 
-  defp day_in_month(year, lunar_month, day, _days_in_month),
-    do: invalid_date(year, lunar_month, day)
+  defp day_in_month(year, lunar_month, day, _days_in_month) do
+    invalid_date(year, lunar_month, day)
+  end
 
-  defp invalid_date(year, lunar_month, day),
-    do: {:error, Calendrical.InvalidDateError.exception(value: {year, lunar_month, day})}
+  defp invalid_date(year, lunar_month, day) do
+    {:error, Calendrical.InvalidDateError.exception(value: {year, lunar_month, day})}
+  end
 
   # A leap month repeats the number of the month before it, so the months
   # from it on number one fewer than their ordinal: with a leap month at
@@ -262,17 +270,21 @@ defmodule Calendrical.Lunisolar do
   # year is never a leap month, so a leap month's ordinal is at least 2.
   defp traditional_to_ordinal(lunar_month, leap_month)
        when lunar_month in 1..@lunar_calendar_months_in_year do
-    if is_integer(leap_month) and leap_month <= lunar_month,
-      do: {:ok, lunar_month + 1},
-      else: {:ok, lunar_month}
+    if is_integer(leap_month) and leap_month <= lunar_month do
+      {:ok, lunar_month + 1}
+    else
+      {:ok, lunar_month}
+    end
   end
 
   defp traditional_to_ordinal({lunar_month, :leap}, leap_month)
-       when lunar_month in 1..@lunar_calendar_months_in_year and leap_month == lunar_month + 1,
-       do: {:ok, leap_month}
+       when lunar_month in 1..@lunar_calendar_months_in_year and leap_month == lunar_month + 1 do
+    {:ok, leap_month}
+  end
 
-  defp traditional_to_ordinal(lunar_month, _leap_month),
-    do: {:error, Calendrical.InvalidMonthError.exception(month: lunar_month)}
+  defp traditional_to_ordinal(lunar_month, _leap_month) do
+    {:error, Calendrical.InvalidMonthError.exception(month: lunar_month)}
+  end
 
   @doc false
   # Adds years to an ordinal date keeping its traditional month: the
@@ -295,27 +307,36 @@ defmodule Calendrical.Lunisolar do
   end
 
   defp ordinal_to_traditional(month, leap_month)
-       when is_integer(leap_month) and month == leap_month,
-       do: {month - 1, :leap}
+       when is_integer(leap_month) and month == leap_month do
+    {month - 1, :leap}
+  end
 
   defp ordinal_to_traditional(month, leap_month)
-       when is_integer(leap_month) and month > leap_month,
-       do: month - 1
+       when is_integer(leap_month) and month > leap_month do
+    month - 1
+  end
 
-  defp ordinal_to_traditional(month, _leap_month), do: month
+  defp ordinal_to_traditional(month, _leap_month) do
+    month
+  end
 
   defp constrained_ordinal({lunar_month, :leap}, leap_month)
-       when leap_month == lunar_month + 1,
-       do: leap_month
+       when leap_month == lunar_month + 1 do
+    leap_month
+  end
 
-  defp constrained_ordinal({lunar_month, :leap}, leap_month),
-    do: constrained_ordinal(lunar_month, leap_month)
+  defp constrained_ordinal({lunar_month, :leap}, leap_month) do
+    constrained_ordinal(lunar_month, leap_month)
+  end
 
   defp constrained_ordinal(lunar_month, leap_month)
-       when is_integer(leap_month) and leap_month <= lunar_month,
-       do: lunar_month + 1
+       when is_integer(leap_month) and leap_month <= lunar_month do
+    lunar_month + 1
+  end
 
-  defp constrained_ordinal(lunar_month, _leap_month), do: lunar_month
+  defp constrained_ordinal(lunar_month, _leap_month) do
+    lunar_month
+  end
 
   @doc false
   # The months from one ordinal date's month to another's, counted by the new
@@ -340,6 +361,9 @@ defmodule Calendrical.Lunisolar do
   Returns the Gregorian date for the lunar month and day in a
   given Gregorian year.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `gregorian_year` is a Gregorian year.
@@ -358,22 +382,26 @@ defmodule Calendrical.Lunisolar do
 
   ### Returns
 
-  * `{year, month, day}` in the Gregorian calendar.
+  * `{:ok, {year, month, day}}` in the Gregorian calendar, or
 
-  Raises `Calendrical.InvalidDateError` when the lunar year has no such
-  month, or the month no such day.
+  * `{:error, %Calendrical.InvalidDateError{}}` when the lunar year has
+    no such month, or the month no such day.
 
   ### Examples
 
       iex> epoch = Calendrical.Chinese.epoch()
       iex> location = &Calendrical.Chinese.location/1
       iex> Calendrical.Lunisolar.gregorian_date_for_lunar(2023, 1, 1, epoch, location)
-      {2023, 1, 22}
+      {:ok, {2023, 1, 22}}
 
       iex> epoch = Calendrical.Chinese.epoch()
       iex> location = &Calendrical.Chinese.location/1
       iex> Calendrical.Lunisolar.gregorian_date_for_lunar(2024, {2, :leap}, 1, epoch, location)
-      ** (Calendrical.InvalidDateError) [gregorian_year: 2024, lunar_month: {2, :leap}, lunar_day: 1] is not a date
+      {:error,
+       %Calendrical.InvalidDateError{
+         calendar: nil,
+         value: [gregorian_year: 2024, lunar_month: {2, :leap}, lunar_day: 1]
+       }}
 
   """
   def gregorian_date_for_lunar(gregorian_year, lunar_month, lunar_day, epoch, location_fun)
@@ -387,12 +415,14 @@ defmodule Calendrical.Lunisolar do
 
     case traditional_date(year, lunar_month, lunar_day, epoch, location_fun) do
       {:ok, _month, start_of_month} ->
-        Calendar.ISO.date_from_iso_days(start_of_month + lunar_day - 1)
+        {:ok, Calendar.ISO.date_from_iso_days(start_of_month + lunar_day - 1)}
 
       {:error, %Calendrical.InvalidDateError{}} ->
-        raise Calendrical.InvalidDateError,
-          calendar: nil,
-          value: [gregorian_year: gregorian_year, lunar_month: lunar_month, lunar_day: lunar_day]
+        {:error,
+         Calendrical.InvalidDateError.exception(
+           calendar: nil,
+           value: [gregorian_year: gregorian_year, lunar_month: lunar_month, lunar_day: lunar_day]
+         )}
     end
   end
 
@@ -419,6 +449,9 @@ defmodule Calendrical.Lunisolar do
 
   @doc """
   Returns whether the given year is a leap year.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   Leap years have 13 months. To determine if a year
   is a leap year, calculate the number of new moons
@@ -482,6 +515,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns whether the given month of a year is its leap month.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   Approximately every three years (7 times in 19 years),
   a leap month is added to the Chinese calendar.
 
@@ -535,6 +571,9 @@ defmodule Calendrical.Lunisolar do
   Returns whether `month` is the leap month of the year given as a
   cycle and the year within the cycle.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `cycle` is the 60-year cycle.
@@ -569,6 +608,9 @@ defmodule Calendrical.Lunisolar do
 
   @doc """
   Returns the ordinal number of a year's leap month.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -650,10 +692,13 @@ defmodule Calendrical.Lunisolar do
     end
   end
 
-  defp leap_month_possible?(start, next_solstice, leap, _next_leap) when start < next_solstice,
-    do: leap == :after_new_year
+  defp leap_month_possible?(start, next_solstice, leap, _next_leap) when start < next_solstice do
+    leap == :after_new_year
+  end
 
-  defp leap_month_possible?(_start, _next_solstice, _leap, next_leap), do: next_leap != :none
+  defp leap_month_possible?(_start, _next_solstice, _leap, next_leap) do
+    next_leap != :none
+  end
 
   # This makes clear how simple the calendar is - just a sequence of
   # months aligned to new moons. The complication is only determining
@@ -663,6 +708,9 @@ defmodule Calendrical.Lunisolar do
   Returns the ISO day number of a lunisolar date whose months are
   ordinal: numbered 1 to 12, or 1 to 13 in a leap year, with the
   leap month unmarked.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -711,6 +759,9 @@ defmodule Calendrical.Lunisolar do
   Returns the ISO day number of a lunisolar date whose year is given
   as a cycle and the year within the cycle, and whose months are
   ordinal.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -763,7 +814,9 @@ defmodule Calendrical.Lunisolar do
   # `new_year`: the new year itself for month 1, otherwise the first new moon
   # on or after 29 days a month later, which is always inside that month.
   # Kept once found, as a year's other facts are.
-  defp month_start(new_year, 1, _location_fun), do: new_year
+  defp month_start(new_year, 1, _location_fun) do
+    new_year
+  end
 
   defp month_start(new_year, month, location_fun) do
     YearCache.fetch_integer({__MODULE__, :month_start, location_fun, new_year, month}, fn ->
@@ -831,6 +884,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the lunisolar date of an ISO day number, with ordinal
   months that run from 1 to 12, or 1 to 13 in a leap year.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -902,7 +958,9 @@ defmodule Calendrical.Lunisolar do
     :error
   end
 
-  defp year_around(_iso_days, _year, _epoch, _location_fun, 0), do: :error
+  defp year_around(_iso_days, _year, _epoch, _location_fun, 0) do
+    :error
+  end
 
   # A day before the year's twelfth month is in the year, since every year
   # has twelve months at least, so the next new year is worked out only for
@@ -939,7 +997,9 @@ defmodule Calendrical.Lunisolar do
     settle_month(iso_days, new_year, next_new_year, month, location_fun, @year_walk_limit)
   end
 
-  defp settle_month(_iso_days, _new_year, _next_new_year, _month, _location_fun, 0), do: :error
+  defp settle_month(_iso_days, _new_year, _next_new_year, _month, _location_fun, 0) do
+    :error
+  end
 
   defp settle_month(iso_days, new_year, next_new_year, month, location_fun, limit) do
     start = month_start(new_year, month, location_fun)
@@ -960,8 +1020,13 @@ defmodule Calendrical.Lunisolar do
   # Whether a month start is in the year, before its next new year, which
   # is `:not_reached` for a day before the year's twelfth month: every month
   # start up to that day is in the year.
-  defp before_next_year?(_start, :not_reached), do: true
-  defp before_next_year?(start, next_new_year), do: start < next_new_year
+  defp before_next_year?(_start, :not_reached) do
+    true
+  end
+
+  defp before_next_year?(start, next_new_year) do
+    start < next_new_year
+  end
 
   defp cyclical_date(iso_days, new_year, start_of_month, epoch) do
     elapsed_years = year_beginning_on(new_year, epoch)
@@ -1049,7 +1114,9 @@ defmodule Calendrical.Lunisolar do
     day <= days_in_month(year, month, epoch, location_fun)
   end
 
-  def valid_date?(_year, _month, _day, _epoch, _location_fun), do: false
+  def valid_date?(_year, _month, _day, _epoch, _location_fun) do
+    false
+  end
 
   defp leap_lunisolar_year?({start_of_year, end_of_year}) do
     leap_lunisolar_year?(start_of_year, end_of_year)
@@ -1179,7 +1246,11 @@ defmodule Calendrical.Lunisolar do
     months = lunar_months_between(start_of_month_in_iso_days, prior_month_12)
 
     lunar_month =
-      if(prior_leap_month?, do: months - 1, else: months)
+      if prior_leap_month? do
+        months - 1
+      else
+        months
+      end
       |> amod(@lunar_calendar_months_in_year)
       |> trunc()
 
@@ -1192,8 +1263,9 @@ defmodule Calendrical.Lunisolar do
   # is itself the leap month — the sui's first month without one. Only a leap
   # sui has a leap month. The months are walked forward from month 12 once,
   # each month's term found once.
-  defp leap_months_to(false = _leap_sui?, _month_12, _start_of_month, _location_fun),
-    do: {false, false}
+  defp leap_months_to(false = _leap_sui?, _month_12, _start_of_month, _location_fun) do
+    {false, false}
+  end
 
   defp leap_months_to(true = _leap_sui?, month_12, start_of_month, location_fun)
        when start_of_month < month_12 do
@@ -1272,6 +1344,9 @@ defmodule Calendrical.Lunisolar do
   `iso_days` when the solar longitude
   will be `lambda` degrees.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `lambda` is the solar longitude in degrees.
@@ -1319,6 +1394,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   The proleptic-Gregorian date on which the sun reaches the `index`-th solar
   term (jié-qì) during Gregorian `year`, observed at `location_fun`.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   The 24 solar terms are numbered from `lichun` (立春, index 1) at 315° solar
   ecliptic longitude, then every 15° (`qingming` = 5 at 15°, `dongzhi` = 22 at
@@ -1372,6 +1450,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   The name of the solar term (jié-qì) at a 1-based index.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   The 24 solar terms are numbered from `lichun` (立春, index 1) at 315° solar
   ecliptic longitude, then every 15° — the same order `solar_term/3` computes a
   term's date for, so an index that dates a term also names it.
@@ -1416,6 +1497,9 @@ defmodule Calendrical.Lunisolar do
   Returns the last Chinese major solar term (zhongqi) before
   `iso_days`.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `iso_days` is an ISO day number.
@@ -1447,6 +1531,9 @@ defmodule Calendrical.Lunisolar do
   after `iso_days`. The major terms begin when the sun's longitude is
   a multiple of 30 degrees.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `iso_days` is an ISO day number.
@@ -1474,6 +1561,9 @@ defmodule Calendrical.Lunisolar do
 
   @doc """
   Returns the last minor solar term (jieqi) before `iso_days`.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1508,6 +1598,9 @@ defmodule Calendrical.Lunisolar do
   after `iso_days`. The minor terms begin when the sun's longitude is
   an odd multiple of 15 degrees.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `iso_days` is an ISO day number.
@@ -1538,6 +1631,9 @@ defmodule Calendrical.Lunisolar do
   Returns the day of the first new moon before `iso_days`, at the
   calendar's place.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `iso_days` is an ISO day number.
@@ -1561,8 +1657,9 @@ defmodule Calendrical.Lunisolar do
 
   """
   def new_moon_before(iso_days, _location_fun)
-      when iso_days < @first_supported_day or iso_days > @last_supported_day,
-      do: raise(out_of_range(iso_days))
+      when iso_days < @first_supported_day or iso_days > @last_supported_day do
+    raise(out_of_range(iso_days))
+  end
 
   def new_moon_before(iso_days, location_fun) do
     Lunar.new_moon_day_before(iso_days, offset_function(location_fun))
@@ -1571,6 +1668,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the day of the first new moon on or after `iso_days`, at
   the calendar's place.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1595,8 +1695,9 @@ defmodule Calendrical.Lunisolar do
 
   """
   def new_moon_on_or_after(iso_days, _location_fun)
-      when iso_days < @first_supported_day or iso_days > @last_supported_day,
-      do: raise(out_of_range(iso_days))
+      when iso_days < @first_supported_day or iso_days > @last_supported_day do
+    raise(out_of_range(iso_days))
+  end
 
   def new_moon_on_or_after(iso_days, location_fun) do
     Lunar.new_moon_day_on_or_after(iso_days, offset_function(location_fun))
@@ -1612,6 +1713,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns whether the lunar month starting on `iso_days` has no
   major solar term, as only a leap month has none.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1645,6 +1749,9 @@ defmodule Calendrical.Lunisolar do
   Returns the universal time of the (clock) midnight that begins
   `iso_days` at the calendar's place.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `iso_days` is an ISO day number.
@@ -1672,6 +1779,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the day of the winter solstice on or before `iso_days`, at
   the calendar's place.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1709,6 +1819,9 @@ defmodule Calendrical.Lunisolar do
   Returns the day of the Lunar New Year in the sui (the period from
   one winter solstice to the next) that contains `iso_days`.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `iso_days` is an ISO day number.
@@ -1740,6 +1853,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the day of the Lunar New Year on or before `iso_days`, at
   the calendar's place.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1818,6 +1934,9 @@ defmodule Calendrical.Lunisolar do
   Returns the day of the Lunar New Year in a Gregorian year, at the
   calendar's place.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `gregorian_year` is a Gregorian year.
@@ -1845,6 +1964,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns whether there is a leap month from the lunar month starting
   on `m_prime` up to and including the lunar month starting on `m`.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1884,6 +2006,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the name of a year in the Lunar sexagesimal cycle, as its
   celestial stem and terrestrial branch.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -1932,6 +2057,9 @@ defmodule Calendrical.Lunisolar do
   Returns the number of names from one Lunar name to the next
   occurrence of another.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `c_name1` is a `{stem, branch}` name.
@@ -1964,6 +2092,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the sexagesimal name of a month of a Chinese year.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `month` is a month of the year.
@@ -1988,6 +2119,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the sexagesimal name of a day.
 
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
+
   ### Arguments
 
   * `date` is an ISO day number.
@@ -2010,6 +2144,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the latest day on or before `date` that has the given
   sexagesimal name.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 
@@ -2038,6 +2175,9 @@ defmodule Calendrical.Lunisolar do
   @doc """
   Returns the place a lunisolar calendar is reckoned at on a day, as
   the point Astro takes.
+
+  This is an internal function: a lunisolar calendar calls it with its
+  own epoch and location, and it does not check its arguments.
 
   ### Arguments
 

@@ -62,8 +62,8 @@ defmodule Calendrical.TraditionalMonthsTest do
 
         case Enum.find_index(months, &match?({_follows, :leap}, &1)) do
           nil ->
-            assert calendar.leap_month(year) == nil
-            assert calendar.traditional_leap_month(year) == nil
+            assert is_nil(calendar.leap_month(year))
+            assert is_nil(calendar.traditional_leap_month(year))
 
           index ->
             {follows, :leap} = Enum.at(months, index)
@@ -111,7 +111,7 @@ defmodule Calendrical.TraditionalMonthsTest do
 
     test "has no leap month" do
       for calendar <- [Calendrical.Gregorian, Calendrical.Coptic, Calendrical.Islamic.Civil] do
-        assert calendar.traditional_leap_month(2026) == nil
+        assert is_nil(calendar.traditional_leap_month(2026))
 
         assert {:error, %Calendrical.InvalidMonthError{}} =
                  calendar.ordinal_month_from_traditional(2026, {5, :leap})
@@ -130,7 +130,7 @@ defmodule Calendrical.TraditionalMonthsTest do
       assert {:error, %Calendrical.InvalidMonthError{}} =
                calendar.ordinal_month_from_traditional(2026, :january)
 
-      assert calendar.traditional_months(nil) == []
+      assert [] = calendar.traditional_months(nil)
     end
   end
 
@@ -138,7 +138,7 @@ defmodule Calendrical.TraditionalMonthsTest do
     test "has no months" do
       # England's composite has no year 0.
       assert Calendrical.Reform.England.months_in_year(0) == 0
-      assert Calendrical.Reform.England.traditional_months(0) == []
+      assert [] = Calendrical.Reform.England.traditional_months(0)
     end
   end
 

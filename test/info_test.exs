@@ -119,5 +119,7 @@ defmodule Calendrical.Info.Test do
   # The calendar found by its name at runtime, so that the type checker
   # holds the test to the behaviour's types and not to the literal facts
   # of one calendar's `info/0`, which make every assertion a tautology.
-  defp calendar_named(name), do: Enum.find(@calendars, &(inspect(&1) == name))
+  defp calendar_named(name) do
+    Enum.find(@calendars, &(inspect(&1) == name))
+  end
 end

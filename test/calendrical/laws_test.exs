@@ -72,23 +72,29 @@ defmodule Calendrical.LawsTest do
          atlases: Map.new(@years, &{&1, Laws.atlas(@calendar, &1)})}
       end
 
-      if reason = known_failures[{calendar, :round_trip}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :round_trip}] do
+        @tag known_failure: reason
+      end
 
       test "1. the date of a day gives the day back, and is valid", %{atlases: atlases} do
         for {year, atlas} <- atlases do
-          assert Laws.round_trip_failures(atlas) == [], "in #{year}"
+          assert match?([], Laws.round_trip_failures(atlas)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :order}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :order}] do
+        @tag known_failure: reason
+      end
 
       test "2. the dates of consecutive days are in lexicographic order", %{atlases: atlases} do
         for {year, atlas} <- atlases do
-          assert Laws.order_failures(atlas) == [], "in #{year}"
+          assert match?([], Laws.order_failures(atlas)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :months_tile}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :months_tile}] do
+        @tag known_failure: reason
+      end
 
       test "3. the months walked through month/2 tile the year",
            %{calendar: calendar, years: years} do
@@ -97,11 +103,13 @@ defmodule Calendrical.LawsTest do
           walked = Laws.months_walked(calendar, year)
           assert match?({:ok, _months}, walked), "in #{year}: #{inspect(walked)}"
           {:ok, months} = walked
-          assert Laws.tiling_failures(months, first, last) == [], "in #{year}"
+          assert match?([], Laws.tiling_failures(months, first, last)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :weeks_tile}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :weeks_tile}] do
+        @tag known_failure: reason
+      end
 
       test "3. the weeks of a week-year tile it, and the week-years abut",
            %{calendar: calendar, years: years} do
@@ -110,7 +118,7 @@ defmodule Calendrical.LawsTest do
           assert match?([{1, %Date.Range{}} | _rest], weeks), "in #{year}: #{inspect(weeks)}"
           [{1, %Date.Range{first_in_iso_days: first}} | _rest] = weeks
           {_last_week, %Date.Range{last_in_iso_days: last}} = List.last(weeks)
-          assert Laws.tiling_failures(weeks, first, last) == [], "in #{year}"
+          assert match?([], Laws.tiling_failures(weeks, first, last)), "in #{year}"
 
           next_week = calendar.week(year + 1, 1)
           assert match?(%Date.Range{}, next_week), "week 1 of #{year + 1}: #{inspect(next_week)}"
@@ -119,35 +127,43 @@ defmodule Calendrical.LawsTest do
         end
       end
 
-      if reason = known_failures[{calendar, :week_labels}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :week_labels}] do
+        @tag known_failure: reason
+      end
 
       test "4. week_of_year/3 names the week of week/2 that holds the day",
            %{calendar: calendar, atlases: atlases} do
         for {year, atlas} <- atlases do
-          assert Laws.week_label_failures(calendar, atlas) == [], "in #{year}"
+          assert match?([], Laws.week_label_failures(calendar, atlas)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :day_of_week}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :day_of_week}] do
+        @tag known_failure: reason
+      end
 
       test "4. the day of the week runs 1 to 7 over seven consecutive days",
            %{atlases: atlases} do
         for {year, atlas} <- atlases do
-          assert Laws.day_of_week_failures(atlas) == [], "in #{year}"
+          assert match?([], Laws.day_of_week_failures(atlas)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :absent}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :absent}] do
+        @tag known_failure: reason
+      end
 
       test "5. a month, week or quarter the year does not have is an error",
            %{calendar: calendar, years: years} do
         for year <- years do
           periods = Laws.absent_periods(calendar, year)
-          assert Laws.present_period_failures(calendar, periods) == [], "in #{year}"
+          assert match?([], Laws.present_period_failures(calendar, periods)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :bounds}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :bounds}] do
+        @tag known_failure: reason
+      end
 
       test "6. the year-less bounds hold every sampled year's months and every month's days",
            %{calendar: calendar, years: years} do
@@ -170,7 +186,9 @@ defmodule Calendrical.LawsTest do
         end
       end
 
-      if reason = known_failures[{calendar, :numbers}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :numbers}] do
+        @tag known_failure: reason
+      end
 
       # A year's months, and a month's days, are the numbers the calendar
       # states, which run from 1 without a gap in every calendar but a
@@ -179,16 +197,18 @@ defmodule Calendrical.LawsTest do
       test "6. the month and day numbers a year states are its months and days, within the bounds",
            %{calendar: calendar, years: years} do
         for year <- years do
-          assert Laws.number_failures(calendar, year) == [], "in #{year}"
+          assert match?([], Laws.number_failures(calendar, year)), "in #{year}"
         end
       end
 
-      if reason = known_failures[{calendar, :shift}], do: @tag(known_failure: reason)
+      if reason = known_failures[{calendar, :shift}] do
+        @tag known_failure: reason
+      end
 
       test "7. a shift of nothing is the date, and a shift is a valid date",
            %{calendar: calendar, atlases: atlases} do
         for {year, atlas} <- atlases do
-          assert Laws.shift_failures(calendar, atlas) == [], "in #{year}"
+          assert match?([], Laws.shift_failures(calendar, atlas)), "in #{year}"
         end
       end
     end

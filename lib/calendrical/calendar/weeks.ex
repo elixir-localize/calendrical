@@ -181,7 +181,10 @@ defmodule Calendrical.Calendar.Weeks do
 
       ### Returns
 
-      * The ISO day number of the day.
+      * The ISO day number of the day, or
+
+      * `{:error, %Calendrical.InvalidArgumentError{}}` for a `year` that
+        is not an integer.
 
       ### Examples
 
@@ -205,6 +208,11 @@ defmodule Calendrical.Calendar.Weeks do
             Integer.mod(Calendrical.Calendar.Weeks.day_of_week(anchor) - @anchor_weekday, 7)
         end
 
+        def first_gregorian_day_of_year(year) do
+          {:error,
+           Calendrical.Calendar.Weeks.invalid_year(__MODULE__, :first_gregorian_day_of_year, year)}
+        end
+
         @doc """
         Returns the number of `iso_days` that is the last day of a year of
         this calendar: the day before the next year begins.
@@ -215,7 +223,10 @@ defmodule Calendrical.Calendar.Weeks do
 
         ### Returns
 
-        * The ISO day number of the day.
+        * The ISO day number of the day, or
+
+        * `{:error, %Calendrical.InvalidArgumentError{}}` for a `year` that
+          is not an integer.
 
         ### Examples
 
@@ -228,9 +239,19 @@ defmodule Calendrical.Calendar.Weeks do
         def last_gregorian_day_of_year(year) when is_integer(year) do
           first_gregorian_day_of_year(year + 1) - 1
         end
+
+        def last_gregorian_day_of_year(year) do
+          {:error,
+           Calendrical.Calendar.Weeks.invalid_year(__MODULE__, :last_gregorian_day_of_year, year)}
+        end
       else
         def first_gregorian_day_of_year(year) when is_integer(year) do
           last_gregorian_day_of_year(year - 1) + 1
+        end
+
+        def first_gregorian_day_of_year(year) do
+          {:error,
+           Calendrical.Calendar.Weeks.invalid_year(__MODULE__, :first_gregorian_day_of_year, year)}
         end
 
         @doc """
@@ -243,7 +264,10 @@ defmodule Calendrical.Calendar.Weeks do
 
         ### Returns
 
-        * The ISO day number of the day.
+        * The ISO day number of the day, or
+
+        * `{:error, %Calendrical.InvalidArgumentError{}}` for a `year` that
+          is not an integer.
 
         ### Examples
 
@@ -263,6 +287,11 @@ defmodule Calendrical.Calendar.Weeks do
 
           anchor +
             Integer.mod(@anchor_weekday - Calendrical.Calendar.Weeks.day_of_week(anchor), 7)
+        end
+
+        def last_gregorian_day_of_year(year) do
+          {:error,
+           Calendrical.Calendar.Weeks.invalid_year(__MODULE__, :last_gregorian_day_of_year, year)}
         end
       end
     end
@@ -334,13 +363,21 @@ defmodule Calendrical.Calendar.Weeks do
               Calendar.day()
               | {:error, Exception.t()}
       def days_in_month(year, unquote(@months_in_year)) when is_integer(year) do
-        long_week = if leap_year?(year), do: unquote(@days_in_week), else: 0
+        long_week =
+          if leap_year?(year) do
+            unquote(@days_in_week)
+          else
+            0
+          end
+
         elem(@days_in_pattern_month, unquote(@months_in_year) - 1) + long_week
       end
 
       # A month the year does not have, and a field that is not an integer,
       # are answered before this by `Calendrical.Compiler.DateCheck`.
-      def days_in_month(_year, month), do: elem(@days_in_pattern_month, month - 1)
+      def days_in_month(_year, month) do
+        elem(@days_in_pattern_month, month - 1)
+      end
 
       @doc """
       Returns whether a year, month and day are a date of this calendar.
@@ -368,7 +405,9 @@ defmodule Calendrical.Calendar.Weeks do
         day <= days_in_month(year, month)
       end
 
-      def valid_date?(_year, _month, _day), do: false
+      def valid_date?(_year, _month, _day) do
+        false
+      end
     end
   end
 
@@ -474,7 +513,9 @@ defmodule Calendrical.Calendar.Weeks do
         {year, elem(@naming_months, month - 1), day}
       end
 
-      def written_date(year, month, day), do: {year, month, day}
+      def written_date(year, month, day) do
+        {year, month, day}
+      end
 
       @doc """
       Returns the date of this calendar that written figures name: the
@@ -506,9 +547,11 @@ defmodule Calendrical.Calendar.Weeks do
         Calendrical.Base.Written.own_date(__MODULE__, year, month, day)
       end
 
-      # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
-      # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
-      def date_from_written_date(_year, _named_month, _day), do: {:error, :invalid_date}
+      def date_from_written_date(_year, _named_month, _day) do
+        # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
+        # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
+        {:error, :invalid_date}
+      end
 
       @doc """
       Returns the day of era of a date: counted from the first day of
@@ -534,9 +577,11 @@ defmodule Calendrical.Calendar.Weeks do
           when is_integer(year) and is_integer(month) and is_integer(day) do
         iso_days = date_to_iso_days(year, month, day)
 
-        if year >= 1,
-          do: {iso_days - first_gregorian_day_of_year(1) + 1, 1},
-          else: {last_gregorian_day_of_year(0) - iso_days + 1, 0}
+        if year >= 1 do
+          {iso_days - first_gregorian_day_of_year(1) + 1, 1}
+        else
+          {last_gregorian_day_of_year(0) - iso_days + 1, 0}
+        end
       end
     end
   end
@@ -593,17 +638,20 @@ defmodule Calendrical.Calendar.Weeks do
         new_year = year + years
 
         week =
-          if clamp?(options) and week == unquote(@weeks_in_long_year) and not leap_year?(new_year),
-            do: week - 1,
-            else: week
+          if clamp?(options) and week == unquote(@weeks_in_long_year) and not leap_year?(new_year) do
+            week - 1
+          else
+            week
+          end
 
         new_month = elem(@month_of_week, week - 1)
         weeks_before = elem(@weeks_before_month, new_month - 1)
         {new_year, new_month, (week - 1 - weeks_before) * unquote(@days_in_week) + weekday}
       end
 
-      def shift(year, month, day, :quarters, quarters, options),
-        do: shift(year, month, day, :months, quarters * unquote(@months_in_quarter), options)
+      def shift(year, month, day, :quarters, quarters, options) do
+        shift(year, month, day, :months, quarters * unquote(@months_in_quarter), options)
+      end
 
       def shift(year, month, day, :months, months, options) do
         months_from_zero = year * unquote(@months_in_year) + month - 1 + months
@@ -611,9 +659,11 @@ defmodule Calendrical.Calendar.Weeks do
         new_month = Integer.mod(months_from_zero, unquote(@months_in_year)) + 1
 
         days =
-          if clamp?(options),
-            do: min(day, days_in_month(new_year, new_month)) - 1,
-            else: day - 1
+          if clamp?(options) do
+            min(day, days_in_month(new_year, new_month)) - 1
+          else
+            day - 1
+          end
 
         date_from_iso_days(date_to_iso_days(new_year, new_month, 1) + days)
       end
@@ -626,8 +676,20 @@ defmodule Calendrical.Calendar.Weeks do
         date_from_iso_days(date_to_iso_days(year, month, day) + days)
       end
 
-      defp clamp?(options), do: Keyword.get(options, :clamp, Calendrical.default_clamp())
+      defp clamp?(options) do
+        Keyword.get(options, :clamp, Calendrical.default_clamp())
+      end
     end
+  end
+
+  @doc false
+  # The error for a year a calendar of weeks' function does not take.
+  def invalid_year(calendar, function, year) do
+    Calendrical.InvalidArgumentError.exception(
+      function: {calendar, function, 1},
+      argument: :year,
+      value: year
+    )
   end
 
   @doc false
@@ -667,8 +729,9 @@ defmodule Calendrical.Calendar.Weeks do
     end
   end
 
-  defp year_begins!({weekday, :nearest, {month, 4}}),
-    do: year_begins!({weekday, :on_or_before, {month, 4}})
+  defp year_begins!({weekday, :nearest, {month, 4}}) do
+    year_begins!({weekday, :on_or_before, {month, 4}})
+  end
 
   defp year_begins!({weekday, :on_or_before, {month, day}})
        when weekday in @weekdays and is_integer(month) and month in 1..@months_in_year//1 and
@@ -684,9 +747,11 @@ defmodule Calendrical.Calendar.Weeks do
   end
 
   defp year_ends!({weekday, :nearest, {month, day}} = rule) when is_integer(month) do
-    if Map.get(@month_lengths, month) == day,
-      do: year_ends!({weekday, :on_or_after, {month, day - 3}}),
-      else: raise(year_ends_error(rule))
+    if Map.get(@month_lengths, month) == day do
+      year_ends!({weekday, :on_or_after, {month, day - 3}})
+    else
+      raise(year_ends_error(rule))
+    end
   end
 
   defp year_ends!({weekday, :on_or_after, {month, day}} = rule)
@@ -694,12 +759,16 @@ defmodule Calendrical.Calendar.Weeks do
               is_integer(day) do
     length = Map.fetch!(@month_lengths, month)
 
-    if day >= length - @days_in_week + 1 and day <= length,
-      do: {:ends, weekday_number(weekday), month, day},
-      else: raise(year_ends_error(rule))
+    if day >= length - @days_in_week + 1 and day <= length do
+      {:ends, weekday_number(weekday), month, day}
+    else
+      raise(year_ends_error(rule))
+    end
   end
 
-  defp year_ends!(other), do: raise(year_ends_error(other))
+  defp year_ends!(other) do
+    raise(year_ends_error(other))
+  end
 
   defp year_ends_error(rule) do
     Calendrical.InvalidOptionValueError.exception(
@@ -709,7 +778,9 @@ defmodule Calendrical.Calendar.Weeks do
     )
   end
 
-  defp weekday_number(weekday), do: Enum.find_index(@weekdays, &(&1 == weekday)) + 1
+  defp weekday_number(weekday) do
+    Enum.find_index(@weekdays, &(&1 == weekday)) + 1
+  end
 
   @doc false
   def pattern!(options) do
@@ -758,29 +829,68 @@ defmodule Calendrical.Calendar.Weeks do
   # calendar year: a year that begins in January, or ends in December, has
   # its number; one numbered by `:majority` takes the Gregorian year that
   # holds seven or more of its months.
-  def anchor_year_offset(:begins, 1, _year_number), do: 0
-  def anchor_year_offset(:ends, @months_in_year, _year_number), do: 0
-  def anchor_year_offset(:begins, month, :majority), do: if(month <= 6, do: 0, else: -1)
-  def anchor_year_offset(:ends, month, :majority), do: if(month > 6, do: 0, else: 1)
-  def anchor_year_offset(:begins, _month, :beginning), do: 0
-  def anchor_year_offset(:begins, _month, :ending), do: -1
-  def anchor_year_offset(:ends, _month, :beginning), do: 1
-  def anchor_year_offset(:ends, _month, :ending), do: 0
+  def anchor_year_offset(:begins, 1, _year_number) do
+    0
+  end
+
+  def anchor_year_offset(:ends, @months_in_year, _year_number) do
+    0
+  end
+
+  def anchor_year_offset(:begins, month, :majority) do
+    if month <= 6 do
+      0
+    else
+      -1
+    end
+  end
+
+  def anchor_year_offset(:ends, month, :majority) do
+    if month > 6 do
+      0
+    else
+      1
+    end
+  end
+
+  def anchor_year_offset(:begins, _month, :beginning) do
+    0
+  end
+
+  def anchor_year_offset(:begins, _month, :ending) do
+    -1
+  end
+
+  def anchor_year_offset(:ends, _month, :beginning) do
+    1
+  end
+
+  def anchor_year_offset(:ends, _month, :ending) do
+    0
+  end
 
   @doc false
   # The weeks begin on the rule's weekday, or the day after it where the
   # year ends on the weekday.
-  def week_first_day(:begins, weekday), do: weekday
-  def week_first_day(:ends, weekday), do: Integer.mod(weekday, @days_in_week) + 1
+  def week_first_day(:begins, weekday) do
+    weekday
+  end
+
+  def week_first_day(:ends, weekday) do
+    Integer.mod(weekday, @days_in_week) + 1
+  end
 
   @doc false
   # The fewest days of week 1 that are the year's: the rule's day holds
   # them, from the month's first day where the year begins, and to its
   # last where it ends.
-  def min_days_in_first_week(:begins, _month, day), do: day
+  def min_days_in_first_week(:begins, _month, day) do
+    day
+  end
 
-  def min_days_in_first_week(:ends, month, day),
-    do: Map.fetch!(@month_lengths, month) - day + 1
+  def min_days_in_first_week(:ends, month, day) do
+    Map.fetch!(@month_lengths, month) - day + 1
+  end
 
   @doc false
   # The Gregorian month that names each month of the pattern: a year
@@ -805,10 +915,13 @@ defmodule Calendrical.Calendar.Weeks do
     Localize.Utils.Math.amod(named_month - first + 1, @months_in_year)
   end
 
-  defp first_naming_month(:begins, anchor_month), do: anchor_month
+  defp first_naming_month(:begins, anchor_month) do
+    anchor_month
+  end
 
-  defp first_naming_month(:ends, anchor_month),
-    do: Localize.Utils.Math.amod(anchor_month + 1, @months_in_year)
+  defp first_naming_month(:ends, anchor_month) do
+    Localize.Utils.Math.amod(anchor_month + 1, @months_in_year)
+  end
 
   @doc false
   # The weeks of the year before each month: the quarters before it and
@@ -846,11 +959,14 @@ defmodule Calendrical.Calendar.Weeks do
   end
 
   @doc false
-  def anchor_day(gregorian_year, month, day),
-    do: Calendar.ISO.date_to_iso_days(gregorian_year, month, day)
+  def anchor_day(gregorian_year, month, day) do
+    Calendar.ISO.date_to_iso_days(gregorian_year, month, day)
+  end
 
   @doc false
   # The day of the week of an ISO day number, 1 (Monday) to 7: day 0 is a
   # Saturday.
-  def day_of_week(iso_days), do: Integer.mod(iso_days + 5, @days_in_week) + 1
+  def day_of_week(iso_days) do
+    Integer.mod(iso_days + 5, @days_in_week) + 1
+  end
 end

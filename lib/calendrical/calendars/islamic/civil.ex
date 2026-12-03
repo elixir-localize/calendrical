@@ -73,7 +73,9 @@ defmodule Calendrical.Islamic.Civil do
   """
   @impl true
   @spec leap_year?(year) :: boolean()
-  def leap_year?(year), do: Tabular.leap_year?(year)
+  def leap_year?(year) do
+    Tabular.leap_year?(year)
+  end
 
   @doc """
   Returns the number of days in the given Hijri `year` and `month`.
@@ -112,7 +114,9 @@ defmodule Calendrical.Islamic.Civil do
   """
   @impl true
   @spec days_in_month(year, month) :: 29..30 | {:error, Exception.t()}
-  def days_in_month(year, month), do: Tabular.days_in_month(year, month)
+  def days_in_month(year, month) do
+    Tabular.days_in_month(year, month)
+  end
 
   @doc """
   Returns the number of ISO days for the given civil Islamic

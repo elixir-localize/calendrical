@@ -32,7 +32,9 @@ defmodule Calendrical.StrftimeTest do
     Calendrical.NRF
   ]
 
-  defp strftime(date, format), do: Calendrical.strftime!(date, format, locale: :en)
+  defp strftime(date, format) do
+    Calendrical.strftime!(date, format, locale: :en)
+  end
 
   defp convert(gregorian, calendar) do
     {:ok, date} = Date.convert(gregorian, calendar)
@@ -147,7 +149,8 @@ defmodule Calendrical.StrftimeTest do
           {date, strftime(date, "%B|%b|%A|%a"), expected}
         end
 
-      assert wrong == [], "#{length(wrong)} days wrong, first: #{inspect(Enum.take(wrong, 3))}"
+      assert match?([], wrong),
+             "#{length(wrong)} days wrong, first: #{inspect(Enum.take(wrong, 3))}"
     end
   end
 

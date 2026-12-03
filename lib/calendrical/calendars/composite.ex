@@ -227,12 +227,12 @@ defmodule Calendrical.Composite do
   ### Returns
 
   * `{:ok, module}` if the calendar is successfully created. The call is
-    idempotent: a module of the name that exists already is returned
-    unchanged, and is not verified to be a calendar module. Of the
+    idempotent: a calendar of the name that exists already is returned
+    unchanged. Of the
     processes that create the same calendar at the same moment, one
     creates it and the others are answered the module it created.
 
-  * `{:error, exception}` if the calendar cannot be created: a `Calendrical.InvalidCompositeError` whose `:reason` says what makes no composite (see "What a composite calendar can hold" above), a `Calendrical.InvalidCalendarModuleError` for a calendar that is no calendar module, or the exception a calendar raises for a date it does not reach.
+  * `{:error, exception}` if the calendar cannot be created: a `Calendrical.InvalidCompositeError` whose `:reason` says what makes no composite (see "What a composite calendar can hold" above), a `Calendrical.InvalidCalendarModuleError` for a calendar that is no calendar module or for a `calendar_module` that names a module that exists and is no calendar, a `Calendrical.InvalidArgumentError` for a `calendar_module` that is not a module name or `options` that are not a keyword list, or the exception a calendar raises for a date it does not reach.
 
   ### Examples
 
@@ -243,9 +243,34 @@ defmodule Calendrical.Composite do
   """
   @spec new(module(), Keyword.t()) :: {:ok, Calendrical.calendar()} | {:error, error_reason()}
   def new(calendar_module, options) when is_atom(calendar_module) and is_list(options) do
-    if Code.ensure_loaded?(calendar_module),
-      do: {:ok, calendar_module},
-      else: create_calendar(calendar_module, options)
+    cond do
+      Calendrical.calendar_module?(calendar_module) ->
+        {:ok, calendar_module}
+
+      Code.ensure_loaded?(calendar_module) ->
+        {:error, Calendrical.invalid_calendar_error(calendar_module)}
+
+      true ->
+        create_calendar(calendar_module, options)
+    end
+  end
+
+  def new(calendar_module, options) when is_atom(calendar_module) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :new, 2},
+       argument: :options,
+       value: options
+     )}
+  end
+
+  def new(calendar_module, _options) do
+    {:error,
+     Calendrical.InvalidArgumentError.exception(
+       function: {__MODULE__, :new, 2},
+       argument: :calendar_module,
+       value: calendar_module
+     )}
   end
 
   # The module is created in the `Calendrical.Compiler` server, as every

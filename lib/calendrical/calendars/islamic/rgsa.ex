@@ -95,7 +95,9 @@ defmodule Calendrical.Islamic.Rgsa do
 
   """
   @spec location() :: Geo.PointZ.t()
-  def location, do: @mecca
+  def location do
+    @mecca
+  end
 
   @doc """
   Returns the Hijri date in effect at a given instant, under a chosen day-start
@@ -138,6 +140,10 @@ defmodule Calendrical.Islamic.Rgsa do
   * `{:error, %Calendrical.NoDuskError{}}` where the sun does not set, or
     nightfall does not occur, at the location on that day.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for a `datetime`
+    that is not a `t:DateTime.t/0` or `options` that are not a keyword
+    list.
+
   ### Examples
 
       iex> {:ok, date} = Calendrical.Islamic.Rgsa.date_at(~U[2025-03-01 06:00:00Z])
@@ -146,8 +152,18 @@ defmodule Calendrical.Islamic.Rgsa do
 
   """
   @spec date_at(DateTime.t(), Keyword.t()) :: {:ok, Date.t()} | {:error, Exception.t()}
-  def date_at(%DateTime{} = datetime, options \\ []) do
+  def date_at(datetime, options \\ [])
+
+  def date_at(%DateTime{} = datetime, options) when is_list(options) do
     Calendrical.DayStart.date_at(datetime, __MODULE__, location(), 3 * 60 * 60, options)
+  end
+
+  def date_at(%DateTime{}, options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :options, options)}
+  end
+
+  def date_at(datetime, _options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :datetime, datetime)}
   end
 
   @doc """
@@ -239,7 +255,9 @@ defmodule Calendrical.Islamic.Rgsa do
   """
   @impl true
   @spec leap_year?(year) :: boolean()
-  def leap_year?(year) when is_integer(year), do: days_in_year(year) > 354
+  def leap_year?(year) when is_integer(year) do
+    days_in_year(year) > 354
+  end
 
   @doc """
   Returns the number of days in the given Hijri `year` and `month`
@@ -278,7 +296,7 @@ defmodule Calendrical.Islamic.Rgsa do
   def days_in_month(year, month) when month in 1..12 do
     case month_length(year, month) do
       {:ok, days} -> days
-      {:error, exception} -> {:error, %{exception | calendar: __MODULE__}}
+      {:error, exception} -> {:error, Calendrical.exception_with(exception, calendar: __MODULE__)}
     end
   end
 
@@ -318,7 +336,9 @@ defmodule Calendrical.Islamic.Rgsa do
     end
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   # ── Calendar conversion ──────────────────────────────────────────────────
 
@@ -388,7 +408,9 @@ defmodule Calendrical.Islamic.Rgsa do
     {year, month, day}
   end
 
-  defp first_day_of_month(year, 13), do: first_day_of_month(year + 1, 1)
+  defp first_day_of_month(year, 13) do
+    first_day_of_month(year + 1, 1)
+  end
 
   defp first_day_of_month(year, month) when month in 1..12 do
     case find_first_day_of_month(year, month) do
@@ -430,7 +452,9 @@ defmodule Calendrical.Islamic.Rgsa do
     )
   end
 
-  defp find_first_day_of_month(year, 13), do: find_first_day_of_month(year + 1, 1)
+  defp find_first_day_of_month(year, 13) do
+    find_first_day_of_month(year + 1, 1)
+  end
 
   # A month's first day is kept once found (`Calendrical.YearCache`); the
   # crescent search it starts from is kept too, but finding where that

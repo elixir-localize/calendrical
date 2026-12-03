@@ -18,6 +18,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 * `Calendrical.month_names/2` returns an error, and `Calendrical.strftime_options!/1` raises, for a calendar that is not a calendar module, where both named it from Gregorian data.
 
+* Every `Calendrical.Ecclesiastical` function returns `{:ok, value}` or `{:error, exception}`, as `paschal_full_moon/1` does, and has a raising `!` variant such as `easter_sunday!/1`.
+
+* The lunisolar calendars' `gregorian_date_for_lunar/3`, `new_year_for_gregorian_year/1` and festival functions (`Calendrical.Chinese.dragon_festival_for_gregorian_year/1` and the Korean and Vietnamese ones) return `{:ok, date}` or `{:error, exception}`, with raising `!` variants.
+
+* A public function given an argument of a kind it does not take returns `{:error, %Calendrical.InvalidArgumentError{}}` where it raised, so functions that returned a bare value (`date_to_iso_days/1`, `day_of_week/1`, the `Calendrical.Kday` functions and others) may now return an error.
+
+### Added
+
+* `Calendrical.InvalidArgumentError`, the error for an argument of a kind a function does not take.
+
 ### Changed
 
 * Requires `localize ~> 1.12`, whose `Localize.Calendar` takes a calendar module, and resolves a `-u-ca-` name with `Localize.validate_cldr_calendar_type/1`; a composite's date is named from the member calendar in effect on it.
@@ -26,7 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 * `Calendrical.Month`, `Week`, `Period`, `Era`, `Info` and `Shift` are documented as internals: each is called by a calendar's callback with the calendar itself.
 
-* Structs are built with `struct!/2` or their constructors, never a literal, held by the new `Calendrical.Credo.StructLiteral` check.
+* Structs are built with `struct!/2` or their constructors, never a literal, held by the new `Calendrical.Credo.StructLiteral` check, and changed only through their own modules (`Date.convert/2`, an exception's `exception/1`).
 
 * No call writes `:persistent_term`: `Calendrical.Supervisor` keeps the era data when it starts, and `calendar_module?/1` and sampled month lengths are kept in its cache table.
 
@@ -43,6 +53,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 * `Calendrical.Format.month/3` captions a month a calendar reform began after its 1st, such as Russia's February 1918, where it raised `MatchError`, and names it in the formatter's `:locale`.
 
 * `Calendrical.dates_in_gregorian_year/4` answers for `Calendar.ISO`, and `Calendrical.Reform.calendar_for/1` returns an error for a language tag Localize refuses, where each raised.
+
+* `Calendrical.localize/3` returns `{:error, %Calendrical.MissingFieldsError{}}` for the `:day_period` of a value with no hour, where it raised, and `{:error, %Calendrical.NotDefinedError{}}` for a `:day_periods` key the locale does not name, where it returned `nil`.
+
+* `Calendrical.calendar_module?/1` answers `false` for a term that is not an atom, where it raised.
+
+* `Calendrical.interval/3` with a count of 0 returns no dates, where it returned two, and `interval_stream/3` with a negative count is an error, where its stream never ended.
+
+* `Calendrical.new/3` and `Calendrical.Composite.new/2` return an error for an existing module that is not a calendar, where they returned it, and `Calendrical.Preference.calendar_from_territory/1` takes a territory string, as documented.
 
 ## [2.5.0] — 2026-11-01
 

@@ -117,11 +117,11 @@ iex> Calendrical.Kday.nth_kday(~D[2024-11-01], 2, 2)
 
 iex> # Western Easter Sunday for 2024 (Gregorian computus)
 iex> Calendrical.Ecclesiastical.easter_sunday(2024)
-~D[2024-03-31 Calendrical.Gregorian]
+{:ok, ~D[2024-03-31 Calendrical.Gregorian]}
 
 iex> # Eastern Orthodox Easter Sunday for 2024 (Julian computus)
 iex> Calendrical.Ecclesiastical.orthodox_easter_sunday(2024)
-~D[2024-04-22 Calendrical.Julian]
+{:ok, ~D[2024-04-22 Calendrical.Julian]}
 
 iex> # Astronomical Paschal Full Moon for 2025
 iex> {:ok, pfm} = Calendrical.Ecclesiastical.paschal_full_moon(2025)

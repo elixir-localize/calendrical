@@ -22,6 +22,16 @@ defmodule Calendrical.DayStart do
   @default_nightfall_angle 8.5
   @valid_day_starts [:midnight, :evening, :sunset, :nightfall]
 
+  @doc false
+  # The error for an argument a calendar's `date_at/2` does not take.
+  def invalid_argument(calendar, argument, value) do
+    Calendrical.InvalidArgumentError.exception(
+      function: {calendar, :date_at, 2},
+      argument: argument,
+      value: value
+    )
+  end
+
   @spec date_at(
           DateTime.t(),
           module(),
@@ -49,10 +59,13 @@ defmodule Calendrical.DayStart do
     end
   end
 
-  defp validate_day_start(day_start) when day_start in @valid_day_starts, do: :ok
+  defp validate_day_start(day_start) when day_start in @valid_day_starts do
+    :ok
+  end
 
-  defp validate_day_start(other),
-    do: {:error, Calendrical.InvalidOptionValueError.exception(option: :day_start, value: other)}
+  defp validate_day_start(other) do
+    {:error, Calendrical.InvalidOptionValueError.exception(option: :day_start, value: other)}
+  end
 
   # The instant in the reference location's standard-time wall clock: its
   # Gregorian date, its time of day, and the original instant for absolute
@@ -63,7 +76,9 @@ defmodule Calendrical.DayStart do
     {DateTime.to_date(local), DateTime.to_time(local), datetime}
   end
 
-  defp day_roll(:midnight, _dusk, _time, _options), do: {:ok, 0}
+  defp day_roll(:midnight, _dusk, _time, _options) do
+    {:ok, 0}
+  end
 
   defp day_roll(:evening, _dusk, reference_time, _options) do
     rolled(Time.compare(reference_time, @evening_day_start) in [:eq, :gt])
@@ -146,14 +161,19 @@ defmodule Calendrical.DayStart do
     Calendrical.convert_date(date, Calendar.ISO)
   rescue
     error in Calendrical.UnsupportedDateRangeError ->
-      {:error, %{error | calendar: calendar, value: date}}
+      {:error, Calendrical.exception_with(error, calendar: calendar, value: date)}
 
     error in Calendrical.IslamicYearOutOfRangeError ->
       {:error, error}
   end
 
-  defp rolled(true), do: {:ok, 1}
-  defp rolled(false), do: {:ok, 0}
+  defp rolled(true) do
+    {:ok, 1}
+  end
+
+  defp rolled(false) do
+    {:ok, 0}
+  end
 
   # A date outside the range raises from deep in the calculation, about the
   # day the calculation reached; the error names the calendar and the date
@@ -162,7 +182,7 @@ defmodule Calendrical.DayStart do
     Calendrical.convert_date(gregorian_date, calendar)
   rescue
     error in Calendrical.UnsupportedDateRangeError ->
-      {:error, %{error | calendar: calendar, value: gregorian_date}}
+      {:error, Calendrical.exception_with(error, calendar: calendar, value: gregorian_date)}
 
     error in Calendrical.IslamicYearOutOfRangeError ->
       {:error, error}

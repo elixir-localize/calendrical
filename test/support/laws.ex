@@ -37,7 +37,9 @@ defmodule Calendrical.Laws do
   end
 
   # The year of a calendar a Gregorian date falls in.
-  def year_of(calendar, %Date{} = date), do: Date.convert!(date, calendar).year
+  def year_of(calendar, %Date{} = date) do
+    Date.convert!(date, calendar).year
+  end
 
   # Every day of a year, as the facts the laws read: the day, the date the
   # calendar gives it, the day the date gives back, the week of the year
@@ -63,7 +65,9 @@ defmodule Calendrical.Laws do
   end
 
   # The number of days in a range of dates.
-  def days_in(%Date.Range{first_in_iso_days: first, last_in_iso_days: last}), do: last - first + 1
+  def days_in(%Date.Range{first_in_iso_days: first, last_in_iso_days: last}) do
+    last - first + 1
+  end
 
   # Law 1: the date of a day gives the day back, and is a valid date.
   def round_trip_failures(atlas) do
@@ -122,18 +126,24 @@ defmodule Calendrical.Laws do
     gaps ++ end_failures(bounds, first, last)
   end
 
-  defp end_failures([], first, last), do: [{:empty, first, last}]
+  defp end_failures([], first, last) do
+    [{:empty, first, last}]
+  end
 
   defp end_failures(bounds, first, last) do
     {_label, first_start, _last} = hd(bounds)
     {_label, _first, last_end} = List.last(bounds)
 
-    if first_start == first and last_end == last,
-      do: [],
-      else: [{:ends, {first, last}, {first_start, last_end}}]
+    if first_start == first and last_end == last do
+      []
+    else
+      [{:ends, {first, last}, {first_start, last_end}}]
+    end
   end
 
-  defp walk(day, last, ranges, _period_holding) when day > last, do: {:ok, Enum.reverse(ranges)}
+  defp walk(day, last, ranges, _period_holding) when day > last do
+    {:ok, Enum.reverse(ranges)}
+  end
 
   defp walk(day, last, ranges, period_holding) do
     case period_holding.(day) do
@@ -163,7 +173,9 @@ defmodule Calendrical.Laws do
     end
   end
 
-  defp in_week?(_calendar, _no_label, _day), do: false
+  defp in_week?(_calendar, _no_label, _day) do
+    false
+  end
 
   # Law 4: over any seven consecutive days the day of the week runs once
   # through 1 to 7, each day one after the day before.
@@ -253,8 +265,13 @@ defmodule Calendrical.Laws do
     date_shifts ++ default_shifts
   end
 
-  defp shifted?(calendar, {year, month, day}, :valid), do: calendar.valid_date?(year, month, day)
-  defp shifted?(_calendar, shifted, expected), do: shifted == expected
+  defp shifted?(calendar, {year, month, day}, :valid) do
+    calendar.valid_date?(year, month, day)
+  end
+
+  defp shifted?(_calendar, shifted, expected) do
+    shifted == expected
+  end
 
   @doc """
   The failures of law 6 for a year: a month number the year states with no
@@ -291,13 +308,22 @@ defmodule Calendrical.Laws do
   end
 
   defp range_failure(calendar, year, month) do
-    if match?(%Date.Range{}, calendar.month(year, month)),
-      do: [],
-      else: ["month #{month} of #{year} has no range"]
+    if match?(%Date.Range{}, calendar.month(year, month)) do
+      []
+    else
+      ["month #{month} of #{year} has no range"]
+    end
   end
 
-  defp count_failure(_what, count, fewest, most) when count >= fewest and count <= most, do: []
-  defp count_failure(what, _count, fewest, most), do: ["#{what}, outside #{fewest}..#{most}"]
+  defp count_failure(_what, count, fewest, most) when count >= fewest and count <= most do
+    []
+  end
 
-  defp numbers(runs), do: Enum.flat_map(runs, &Enum.to_list/1)
+  defp count_failure(what, _count, fewest, most) do
+    ["#{what}, outside #{fewest}..#{most}"]
+  end
+
+  defp numbers(runs) do
+    Enum.flat_map(runs, &Enum.to_list/1)
+  end
 end

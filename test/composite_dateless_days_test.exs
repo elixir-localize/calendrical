@@ -66,7 +66,12 @@ defmodule Calendrical.CompositeDatelessDaysTest do
 
   test "every day about a change is its own date or the next day's that has one" do
     for calendar <- composites() do
-      reach = if calendar == Japan, do: 60, else: 800
+      reach =
+        if calendar == Japan do
+          60
+        else
+          800
+        end
 
       for change <- changes(calendar), iso_days <- (change - reach)..(change + reach) do
         assert calendar.date_from_iso_days(iso_days) == expected(calendar, iso_days),
@@ -79,9 +84,11 @@ defmodule Calendrical.CompositeDatelessDaysTest do
     date = calendar.calendar_for_iso_days(iso_days).date_from_iso_days(iso_days)
     {year, month, day} = date
 
-    if calendar.date_to_iso_days(year, month, day) == iso_days,
-      do: date,
-      else: expected(calendar, iso_days + 1)
+    if calendar.date_to_iso_days(year, month, day) == iso_days do
+      date
+    else
+      expected(calendar, iso_days + 1)
+    end
   end
 
   defp changes(calendar) do

@@ -39,7 +39,7 @@ defmodule Calendrical.LocalizeCalendarISOTest do
             not function_exported?(@localize, name, arity),
             do: {name, arity}
 
-      assert missing == []
+      assert [] = missing
     end
 
     test "answers every function Localize asks of a calendar module beside the callbacks" do
@@ -52,7 +52,7 @@ defmodule Calendrical.LocalizeCalendarISOTest do
             not function_exported?(@localize, name, arity),
             do: {name, arity}
 
-      assert missing == []
+      assert [] = missing
     end
 
     test "answers every callback of the Calendar behaviour" do
@@ -63,7 +63,7 @@ defmodule Calendrical.LocalizeCalendarISOTest do
             not function_exported?(@localize, name, arity),
             do: {name, arity}
 
-      assert missing == []
+      assert [] = missing
     end
   end
 
@@ -90,7 +90,7 @@ defmodule Calendrical.LocalizeCalendarISOTest do
             localize != calendrical,
             do: {callback, date, localize, calendrical}
 
-      assert mismatches == []
+      assert [] = mismatches
     end
 
     test "for the years it comes round in" do
@@ -195,7 +195,7 @@ defmodule Calendrical.LocalizeCalendarISOTest do
             localize != calendrical,
             do: {arguments, localize, calendrical}
 
-      assert mismatches == []
+      assert [] = mismatches
     end
 
     test "counting the years, quarters, months, weeks and days between two dates" do
@@ -212,23 +212,43 @@ defmodule Calendrical.LocalizeCalendarISOTest do
             localize != calendrical,
             do: {arguments, localize, calendrical}
 
-      assert mismatches == []
+      assert [] = mismatches
     end
   end
 
   # A range of days by its first and last, whichever calendar names them.
-  defp day_number(%Date{} = date), do: Date.to_gregorian_days(date)
-  defp day_number(other), do: answer(other)
+  defp day_number(%Date{} = date) do
+    Date.to_gregorian_days(date)
+  end
 
-  defp days(%Date.Range{first: first, last: last}), do: {fields(first), fields(last)}
-  defp days(other), do: answer(other)
+  defp day_number(other) do
+    answer(other)
+  end
+
+  defp days(%Date.Range{first: first, last: last}) do
+    {fields(first), fields(last)}
+  end
+
+  defp days(other) do
+    answer(other)
+  end
 
   # An error is compared as an error: Calendrical answers with an
   # exception, and Localize 1.4.0's `Localize.Calendar.ISO` still answers
   # with an atom such as `:undefined` or `:invalid_date`.
-  defp answer({:error, _reason}), do: :error
-  defp answer(other), do: other
+  defp answer({:error, _reason}) do
+    :error
+  end
 
-  defp fields(dates) when is_list(dates), do: Enum.map(dates, &fields/1)
-  defp fields(%Date{year: year, month: month, day: day}), do: {year, month, day}
+  defp answer(other) do
+    other
+  end
+
+  defp fields(dates) when is_list(dates) do
+    Enum.map(dates, &fields/1)
+  end
+
+  defp fields(%Date{year: year, month: month, day: day}) do
+    {year, month, day}
+  end
 end

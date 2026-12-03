@@ -128,6 +128,9 @@ defmodule Calendrical.Info do
   Builds the facts about a calendar from the fields given, with the
   defaults a calendar leaves unsaid.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   `:family` names the module that answers `calendar_from_cldr_calendar_type/1`
   for the calendars of this calendar's family, `Calendrical` for every
   calendar Calendrical builds: Localize asks it for the calendar a locale's
@@ -158,16 +161,23 @@ defmodule Calendrical.Info do
   @spec new(module(), keyword() | map()) :: t()
   def new(calendar, fields) when is_atom(calendar) do
     fields = Map.new(fields)
+    era_calendar_type = Map.get(fields, :cldr_calendar_type, :gregorian)
 
-    __MODULE__
-    |> struct!(Map.put(fields, :calendar, calendar))
-    |> Map.update!(:era_calendar_type, &(&1 || Map.get(fields, :cldr_calendar_type, :gregorian)))
-    |> Map.update!(:parsing_calendar, &(&1 || calendar))
+    fields =
+      fields
+      |> Map.put(:calendar, calendar)
+      |> Map.update(:era_calendar_type, era_calendar_type, &(&1 || era_calendar_type))
+      |> Map.update(:parsing_calendar, calendar, &(&1 || calendar))
+
+    struct!(__MODULE__, fields)
   end
 
   @doc """
   Returns what a calendar's year is built of, `:month` or `:week`, as its
   `info/0` states.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -188,12 +198,19 @@ defmodule Calendrical.Info do
   """
   @spec calendar_base(module()) :: :month | :week
   def calendar_base(calendar) do
-    if calendar.info().structure == :weeks, do: :week, else: :month
+    if calendar.info().structure == :weeks do
+      :week
+    else
+      :month
+    end
   end
 
   @doc """
   Returns the number of years after which a calendar's years repeat, as
   its `info/0` states.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -225,6 +242,9 @@ defmodule Calendrical.Info do
   the Chinese calendar's meridian, the traditional reference, where it
   names none.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -250,6 +270,9 @@ defmodule Calendrical.Info do
   @doc """
   Returns the number of months in a calendar's year without a year, as
   its `info/0` states.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -293,6 +316,9 @@ defmodule Calendrical.Info do
   calendar, by the order of the date's fields, and the calendar's own
   otherwise.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -327,6 +353,9 @@ defmodule Calendrical.Info do
   Returns the calendars a date written for a calendar may be written in:
   the members of a composite calendar, in the order they take effect, and
   the calendar itself otherwise.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -363,11 +392,14 @@ defmodule Calendrical.Info do
   defp member_in_effect(calendar, year, month, day) when is_integer(year) do
     members = calendar.info().members
 
-    if members && field?(month) && field?(day),
-      do: member_of_all(calendar, members, year, month, day)
+    if members && field?(month) && field?(day) do
+      member_of_all(calendar, members, year, month, day)
+    end
   end
 
-  defp member_in_effect(_calendar, _year, _month, _day), do: nil
+  defp member_in_effect(_calendar, _year, _month, _day) do
+    nil
+  end
 
   defp member_of_all(calendar, members, year, month, day) do
     earliest = member_on(calendar, members, {year, month || 1, day || 1})
@@ -375,10 +407,14 @@ defmodule Calendrical.Info do
     latest =
       member_on(calendar, members, {year, month || @past_any_field, day || @past_any_field})
 
-    if earliest == latest, do: earliest
+    if earliest == latest do
+      earliest
+    end
   end
 
-  defp field?(value), do: is_integer(value) or is_nil(value)
+  defp field?(value) do
+    is_integer(value) or is_nil(value)
+  end
 
   defp not_defined(calendar, question) do
     {:error, Calendrical.NotDefinedError.exception(calendar: calendar, question: question)}
@@ -397,6 +433,9 @@ defmodule Calendrical.Info do
   Returns the calendar whose facts govern a date: the member of a
   composite calendar in effect on it, by the order of the date's fields,
   and the calendar itself otherwise.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -428,7 +467,13 @@ defmodule Calendrical.Info do
   # `:first_day_of_year`, and the fewest days of the year in week 1.
   @spec week_rule(Calendar.day_of_week() | :first | :first_day_of_year, 1..7) :: week_rule()
   def week_rule(first_day, min_days_in_first_week) do
-    first_day = if first_day == :first, do: :first_day_of_year, else: first_day
+    first_day =
+      if first_day == :first do
+        :first_day_of_year
+      else
+        first_day
+      end
+
     %{first_day: first_day, min_days_in_first_week: min_days_in_first_week}
   end
 end

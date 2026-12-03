@@ -16,7 +16,9 @@ defmodule Calendrical.EraTest do
 
   alias Calendrical.Era
 
-  defp iso_days(date), do: Date.to_gregorian_days(date)
+  defp iso_days(date) do
+    Date.to_gregorian_days(date)
+  end
 
   describe "year_of_era/3 for epoch-numbered calendars" do
     test "Persian year equals its year of era" do

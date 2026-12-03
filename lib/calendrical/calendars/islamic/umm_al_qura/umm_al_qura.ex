@@ -181,6 +181,10 @@ defmodule Calendrical.Islamic.UmmAlQura do
   * `{:error, %Calendrical.NoDuskError{}}` where the sun does not set, or
     nightfall does not occur, at the location on that day.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for a `datetime`
+    that is not a `t:DateTime.t/0` or `options` that are not a keyword
+    list.
+
   ### Examples
 
       # Morning at Mecca: every convention agrees.
@@ -193,7 +197,9 @@ defmodule Calendrical.Islamic.UmmAlQura do
 
   """
   @spec date_at(DateTime.t(), Keyword.t()) :: {:ok, Date.t()} | {:error, Exception.t()}
-  def date_at(%DateTime{} = datetime, options \\ []) do
+  def date_at(datetime, options \\ [])
+
+  def date_at(%DateTime{} = datetime, options) when is_list(options) do
     Calendrical.DayStart.date_at(
       datetime,
       __MODULE__,
@@ -201,6 +207,14 @@ defmodule Calendrical.Islamic.UmmAlQura do
       @mecca_utc_offset_seconds,
       options
     )
+  end
+
+  def date_at(%DateTime{}, options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :options, options)}
+  end
+
+  def date_at(datetime, _options) do
+    {:error, Calendrical.DayStart.invalid_argument(__MODULE__, :datetime, datetime)}
   end
 
   @doc """
@@ -280,7 +294,9 @@ defmodule Calendrical.Islamic.UmmAlQura do
   # The literal bound of the shipped table; dialyzer keeps this spec
   # synchronized with the data.
   @spec min_year() :: 1
-  def min_year, do: @min_year
+  def min_year do
+    @min_year
+  end
 
   @doc """
   Returns the last Hijri year covered by the embedded Umm al-Qura
@@ -299,7 +315,9 @@ defmodule Calendrical.Islamic.UmmAlQura do
   # The literal bound of the shipped reference table; dialyzer
   # keeps this spec synchronized with the data.
   @spec max_year() :: 1600
-  def max_year, do: @max_year
+  def max_year do
+    @max_year
+  end
 
   @doc """
   Returns the Gregorian `t:Calendar.date/0` of the first day of the given
@@ -408,7 +426,9 @@ defmodule Calendrical.Islamic.UmmAlQura do
     Civil.valid_date?(year, month, day)
   end
 
-  def valid_date?(_year, _month, _day), do: false
+  def valid_date?(_year, _month, _day) do
+    false
+  end
 
   @doc """
   Returns whether the given Hijri `year` is a leap year (355 days).
@@ -553,13 +573,17 @@ defmodule Calendrical.Islamic.UmmAlQura do
     {:ok, elem(@year_starts, year) - elem(@year_starts, year - 1)}
   end
 
-  defp days_in_year_lookup(_year), do: :error
+  defp days_in_year_lookup(_year) do
+    :error
+  end
 
   defp days_in_month_lookup(year, month) when is_integer(year) and year in @min_year..@max_year do
     {:ok, month_length(year, month)}
   end
 
-  defp days_in_month_lookup(_year, _month), do: :error
+  defp days_in_month_lookup(_year, _month) do
+    :error
+  end
 
   # The ISO day number of the first day of `year`/`month`: the start of the
   # year plus 29 days for every earlier month, and one more for each of
@@ -581,22 +605,33 @@ defmodule Calendrical.Islamic.UmmAlQura do
     @year_masks |> elem(year - 1) |> Bitwise.bsr(13 - month) |> count_set_bits()
   end
 
-  defp count_set_bits(0), do: 0
-  defp count_set_bits(bits), do: Bitwise.band(bits, 1) + count_set_bits(Bitwise.bsr(bits, 1))
+  defp count_set_bits(0) do
+    0
+  end
+
+  defp count_set_bits(bits) do
+    Bitwise.band(bits, 1) + count_set_bits(Bitwise.bsr(bits, 1))
+  end
 
   # 1 when `month` has 30 days in the year encoded by `mask`, otherwise 0.
-  defp thirty_days(mask, month), do: Bitwise.band(Bitwise.bsr(mask, 12 - month), 1)
+  defp thirty_days(mask, month) do
+    Bitwise.band(Bitwise.bsr(mask, 12 - month), 1)
+  end
 
   # Binary search for the year whose first day is the latest one on or
   # before `iso_days`.
-  defp year_containing(_iso_days, year, year), do: year
+  defp year_containing(_iso_days, year, year) do
+    year
+  end
 
   defp year_containing(iso_days, low, high) do
     middle = div(low + high + 1, 2)
 
-    if elem(@year_starts, middle - 1) <= iso_days,
-      do: year_containing(iso_days, middle, high),
-      else: year_containing(iso_days, low, middle - 1)
+    if elem(@year_starts, middle - 1) <= iso_days do
+      year_containing(iso_days, middle, high)
+    else
+      year_containing(iso_days, low, middle - 1)
+    end
   end
 
   defp month_containing(year, iso_days) do
@@ -606,9 +641,11 @@ defmodule Calendrical.Islamic.UmmAlQura do
   defp month_containing(year, month, first, iso_days) do
     next = first + month_length(year, month)
 
-    if month == 12 or iso_days < next,
-      do: {month, first},
-      else: month_containing(year, month + 1, next, iso_days)
+    if month == 12 or iso_days < next do
+      {month, first}
+    else
+      month_containing(year, month + 1, next, iso_days)
+    end
   end
 
   defp out_of_range_error(year) do

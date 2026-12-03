@@ -22,7 +22,9 @@ defmodule Calendrical.ValidateCalendarTest do
 
   # Answers one of a calendar's functions, and implements neither behaviour.
   defmodule NamesAType do
-    def cldr_calendar_type, do: :gregorian
+    def cldr_calendar_type do
+      :gregorian
+    end
   end
 
   @calendars [

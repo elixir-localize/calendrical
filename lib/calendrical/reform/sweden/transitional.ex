@@ -82,10 +82,13 @@ defmodule Calendrical.Reform.Sweden.Transitional do
   # 1712 rolls to 1 March and the -1 offset brings it back to the physical
   # 29 February 1712.
   defp offset(year, month, day)
-       when {year, month, day} >= {1700, 3, 1} and {year, month, day} < {1712, 3, 1},
-       do: -1
+       when {year, month, day} >= {1700, 3, 1} and {year, month, day} < {1712, 3, 1} do
+    -1
+  end
 
-  defp offset(_year, _month, _day), do: 0
+  defp offset(_year, _month, _day) do
+    0
+  end
 
   @doc """
   Converts an ISO day number to a `{year, month, day}` in the transitional
@@ -110,7 +113,9 @@ defmodule Calendrical.Reform.Sweden.Transitional do
   @spec date_from_iso_days(Calendrical.iso_day_number()) ::
           {Calendar.year(), Calendar.month(), Calendar.day()}
   @impl true
-  def date_from_iso_days(@february_30_1712), do: {1712, 2, 30}
+  def date_from_iso_days(@february_30_1712) do
+    {1712, 2, 30}
+  end
 
   @impl true
   def date_from_iso_days(iso_days)
@@ -148,7 +153,9 @@ defmodule Calendrical.Reform.Sweden.Transitional do
   """
   @impl true
   @spec leap_year?(Calendar.year()) :: boolean()
-  def leap_year?(1700), do: false
+  def leap_year?(1700) do
+    false
+  end
 
   def leap_year?(year) when is_integer(year) do
     Calendrical.Julian.leap_year?(year)
@@ -189,7 +196,9 @@ defmodule Calendrical.Reform.Sweden.Transitional do
   """
   @impl true
   @spec valid_date?(Calendar.year(), Calendar.month(), Calendar.day()) :: boolean()
-  def valid_date?(0, _month, _day), do: false
+  def valid_date?(0, _month, _day) do
+    false
+  end
 
   def valid_date?(year, month, day) do
     super(year, month, day)
@@ -264,8 +273,13 @@ defmodule Calendrical.Reform.Sweden.Transitional do
   @impl true
   @spec year_of_era(Calendar.year(), Calendar.month(), Calendar.day()) ::
           {Calendar.year(), Calendar.era()} | Calendrical.date_error()
-  def year_of_era(year, _month, _day) when year > 0, do: {year, 1}
-  def year_of_era(year, _month, _day), do: {abs(year), 0}
+  def year_of_era(year, _month, _day) when year > 0 do
+    {year, 1}
+  end
+
+  def year_of_era(year, _month, _day) do
+    {abs(year), 0}
+  end
 
   @doc """
   Returns the day of the era and the era of the date `year`, `month` and
@@ -301,9 +315,18 @@ defmodule Calendrical.Reform.Sweden.Transitional do
     {_year_of_era, era} = year_of_era(year)
     iso_days = date_to_iso_days(year, month, day)
 
-    if era == 1, do: {iso_days - epoch() + 1, era}, else: {epoch() - iso_days, era}
+    if era == 1 do
+      {iso_days - epoch() + 1, era}
+    else
+      {epoch() - iso_days, era}
+    end
   end
 
-  defp next_year(-1), do: 1
-  defp next_year(year), do: year + 1
+  defp next_year(-1) do
+    1
+  end
+
+  defp next_year(year) do
+    year + 1
+  end
 end

@@ -119,7 +119,9 @@ defmodule Calendrical.Islamic.Visibility do
     settle_month(iso_days, elapsed_months, first_day_of, @month_walk_limit)
   end
 
-  defp settle_month(_iso_days, _elapsed_months, _first_day_of, 0), do: :error
+  defp settle_month(_iso_days, _elapsed_months, _first_day_of, 0) do
+    :error
+  end
 
   defp settle_month(iso_days, elapsed_months, first_day_of, limit) do
     case first_day_of.(elapsed_months) do

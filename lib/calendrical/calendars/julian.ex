@@ -165,7 +165,11 @@ defmodule Calendrical.Julian do
   end
 
   def valid_date?(year, 2, 29) when is_integer(year) do
-    if leap_year?(year), do: true, else: false
+    if leap_year?(year) do
+      true
+    else
+      false
+    end
   end
 
   def valid_date?(year, 2, day) when is_integer(year) and day in 1..28 do
@@ -208,8 +212,13 @@ defmodule Calendrical.Julian do
   @spec year_of_era(year, month, day) ::
           {year :: Calendar.year(), era :: 0..1} | Calendrical.date_error()
 
-  def year_of_era(year, _month, _day) when year > 0, do: {year, 1}
-  def year_of_era(year, _month, _day), do: {abs(year), 0}
+  def year_of_era(year, _month, _day) when year > 0 do
+    {year, 1}
+  end
+
+  def year_of_era(year, _month, _day) do
+    {abs(year), 0}
+  end
 
   @doc """
   Returns the day-of-era and era for the given Julian date.
@@ -282,7 +291,11 @@ defmodule Calendrical.Julian do
   @impl Calendar
 
   def days_in_month(year, 2) do
-    if leap_year?(year), do: 29, else: 28
+    if leap_year?(year) do
+      29
+    else
+      28
+    end
   end
 
   def days_in_month(_year, month) when month in @months_with_30_days do
@@ -499,7 +512,12 @@ defmodule Calendrical.Julian do
   @spec leap_year?(year :: Calendar.year()) :: boolean()
   @impl Calendar
   def leap_year?(year) when is_integer(year) do
-    Localize.Utils.Math.mod(year, 4) == if year > 0, do: 0, else: 3
+    Localize.Utils.Math.mod(year, 4) ==
+      if year > 0 do
+        0
+      else
+        3
+      end
   end
 
   @doc """
@@ -529,7 +547,13 @@ defmodule Calendrical.Julian do
   def date_to_iso_days(year, month, day)
       when is_integer(year) and is_integer(month) and is_integer(day) do
     adjustment = adjustment(year, month, day)
-    year = if year < 0, do: year + 1, else: year
+
+    year =
+      if year < 0 do
+        year + 1
+      else
+        year
+      end
 
     epoch() - 1 +
       365 * (year - 1) +
@@ -570,7 +594,14 @@ defmodule Calendrical.Julian do
   @impl true
   def date_from_iso_days(iso_days) do
     approx = Integer.floor_div(4 * (iso_days - epoch()) + 1464, 1461)
-    year = if approx <= 0, do: approx - 1, else: approx
+
+    year =
+      if approx <= 0 do
+        approx - 1
+      else
+        approx
+      end
+
     prior_days = iso_days - date_to_iso_days(year, 1, 1)
     correction = correction(iso_days, year)
     month = Integer.floor_div(@months_in_year * (prior_days + correction) + 373, 367)

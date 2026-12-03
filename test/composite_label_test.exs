@@ -106,7 +106,12 @@ defmodule Calendrical.CompositeLabelTest do
           end
 
         # Japan's lunisolar months are found from new moons, a few a second.
-        days_about_a_change = if calendar == Japan, do: 90, else: 800
+        days_about_a_change =
+          if calendar == Japan do
+            90
+          else
+            800
+          end
 
         assert unread(calendar, days_about_a_change) == expected, inspect(calendar)
       end

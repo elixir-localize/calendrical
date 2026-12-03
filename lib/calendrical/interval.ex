@@ -38,6 +38,11 @@ defmodule Calendrical.Interval do
   * `{:error, %Calendrical.MissingFieldsError{}}` for a date with no
     year.
 
+  * `{:error, exception}` for a map without a year, month and day, a
+    `Calendrical.MissingFieldsError`, for a calendar that is not a
+    calendar module, a `Calendrical.InvalidCalendarModuleError`, or for a
+    value that is not a date, a `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Interval.year(~D[2019-06-15])
@@ -47,18 +52,26 @@ defmodule Calendrical.Interval do
   @spec year(Date.t()) :: Date.Range.t() | Calendrical.date_error()
 
   def year(%{calendar: Calendar.ISO} = date) do
-    %{date | calendar: Calendrical.Gregorian}
-    |> year
-    |> coerce_iso_calendar
+    with {:ok, date} <-
+           Calendrical.with_calendar(date, Calendrical.Gregorian, {__MODULE__, :year, 1}) do
+      date
+      |> year()
+      |> coerce_iso_calendar()
+    end
   end
 
   # A year needs only the date's year, so a partial date has its year; a
   # whole date is first checked to be one its calendar has.
-  def year(%{year: year, month: month, day: day, calendar: calendar}) do
-    if is_integer(year) and is_integer(month) and is_integer(day) and
-         not calendar.valid_date?(year, month, day),
-       do: invalid_date(calendar, {year, month, day}),
-       else: year(year, calendar)
+  def year(%{} = date) do
+    with {:ok, %{year: year, month: month, day: day, calendar: calendar}} <-
+           interval_date(date, :year) do
+      if is_integer(year) and is_integer(month) and is_integer(day) and
+           not calendar.valid_date?(year, month, day) do
+        invalid_date(calendar, {year, month, day})
+      else
+        year(year, calendar)
+      end
+    end
   end
 
   @doc """
@@ -115,6 +128,11 @@ defmodule Calendrical.Interval do
 
   * `{:error, exception}` for a date the calendar does not have.
 
+  * `{:error, exception}` for a map without a year, month and day, a
+    `Calendrical.MissingFieldsError`, for a calendar that is not a
+    calendar module, a `Calendrical.InvalidCalendarModuleError`, or for a
+    value that is not a date, a `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Interval.quarter(~D[2019-06-15])
@@ -125,15 +143,20 @@ defmodule Calendrical.Interval do
           Date.Range.t() | Calendrical.date_error()
 
   def quarter(%{calendar: Calendar.ISO} = date) do
-    %{date | calendar: Calendrical.Gregorian}
-    |> quarter
-    |> coerce_iso_calendar
+    with {:ok, date} <-
+           Calendrical.with_calendar(date, Calendrical.Gregorian, {__MODULE__, :quarter, 1}) do
+      date
+      |> quarter()
+      |> coerce_iso_calendar()
+    end
   end
 
   def quarter(date) do
-    case Calendrical.quarter_of_year(date) do
-      quarter when is_integer(quarter) -> quarter(date.year, quarter, date.calendar)
-      {:error, _reason} = error -> error
+    with {:ok, date} <- interval_date(date, :quarter) do
+      case Calendrical.quarter_of_year(date) do
+        quarter when is_integer(quarter) -> quarter(date.year, quarter, date.calendar)
+        {:error, _reason} = error -> error
+      end
     end
   end
 
@@ -274,6 +297,11 @@ defmodule Calendrical.Interval do
   * `{:error, %Calendrical.MissingFieldsError{}}` for a date missing a
     field.
 
+  * `{:error, exception}` for a map without a year, month and day, a
+    `Calendrical.MissingFieldsError`, for a calendar that is not a
+    calendar module, a `Calendrical.InvalidCalendarModuleError`, or for a
+    value that is not a date, a `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Interval.month(~D[2019-06-15])
@@ -283,9 +311,12 @@ defmodule Calendrical.Interval do
   @spec month(Date.t()) :: Date.Range.t() | Calendrical.date_error()
 
   def month(%{calendar: Calendar.ISO} = date) do
-    %{date | calendar: Calendrical.Gregorian}
-    |> month
-    |> coerce_iso_calendar
+    with {:ok, date} <-
+           Calendrical.with_calendar(date, Calendrical.Gregorian, {__MODULE__, :month, 1}) do
+      date
+      |> month()
+      |> coerce_iso_calendar()
+    end
   end
 
   # `month/2` counts a calendar's months as `month_of_year/1` numbers them
@@ -294,19 +325,24 @@ defmodule Calendrical.Interval do
   # traditional month) or from the start of the year (a Julian new-year
   # variant). The month is the one that holds the date.
   def month(date) do
-    with :ok <- whole_date(date, "month") do
-      iso_days = Date.to_gregorian_days(date)
-      candidates = Enum.uniq([Calendrical.month_of_year(date), date.month])
+    with {:ok, date} <- interval_date(date, :month) do
+      with :ok <- whole_date(date, "month") do
+        iso_days = Date.to_gregorian_days(date)
+        candidates = Enum.uniq([Calendrical.month_of_year(date), date.month])
 
-      Enum.find_value(candidates, &holding_month(date, &1, iso_days)) ||
-        Enum.find_value(1..months_in_year(date)//1, &holding_month(date, &1, iso_days)) ||
-        invalid_date(date.calendar, {date.year, date.month, date.day})
+        Enum.find_value(candidates, &holding_month(date, &1, iso_days)) ||
+          Enum.find_value(1..months_in_year(date)//1, &holding_month(date, &1, iso_days)) ||
+          invalid_date(date.calendar, {date.year, date.month, date.day})
+      end
     end
   end
 
   defp holding_month(date, month, iso_days) do
     range = month(date.year, month, date.calendar)
-    if holds?(range, iso_days), do: range
+
+    if holds?(range, iso_days) do
+      range
+    end
   end
 
   defp months_in_year(%{year: year, calendar: calendar}) do
@@ -361,10 +397,13 @@ defmodule Calendrical.Interval do
     in_calendar(calendar, & &1.month(year, month))
   end
 
-  defp holds?(%Date.Range{first_in_iso_days: first, last_in_iso_days: last}, iso_days),
-    do: first <= iso_days and iso_days <= last
+  defp holds?(%Date.Range{first_in_iso_days: first, last_in_iso_days: last}, iso_days) do
+    first <= iso_days and iso_days <= last
+  end
 
-  defp holds?(_not_a_range, _iso_days), do: false
+  defp holds?(_not_a_range, _iso_days) do
+    false
+  end
 
   @doc """
   Returns a `t:Date.Range.t/0` that represents the week containing
@@ -383,6 +422,11 @@ defmodule Calendrical.Interval do
 
   * `{:error, exception}` for a date the calendar does not have.
 
+  * `{:error, exception}` for a map without a year, month and day, a
+    `Calendrical.MissingFieldsError`, for a calendar that is not a
+    calendar module, a `Calendrical.InvalidCalendarModuleError`, or for a
+    value that is not a date, a `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Interval.week(~D[2019-06-15])
@@ -392,15 +436,20 @@ defmodule Calendrical.Interval do
   @spec week(Date.t()) :: Date.Range.t() | Calendrical.date_error()
 
   def week(%{calendar: Calendar.ISO} = date) do
-    %{date | calendar: Calendrical.Gregorian}
-    |> week
-    |> coerce_iso_calendar
+    with {:ok, date} <-
+           Calendrical.with_calendar(date, Calendrical.Gregorian, {__MODULE__, :week, 1}) do
+      date
+      |> week()
+      |> coerce_iso_calendar()
+    end
   end
 
   def week(date) do
-    case Calendrical.week_of_year(date) do
-      {year, week} when is_integer(year) and is_integer(week) -> week(year, week, date.calendar)
-      {:error, _reason} = error -> error
+    with {:ok, date} <- interval_date(date, :week) do
+      case Calendrical.week_of_year(date) do
+        {year, week} when is_integer(year) and is_integer(week) -> week(year, week, date.calendar)
+        {:error, _reason} = error -> error
+      end
     end
   end
 
@@ -476,6 +525,11 @@ defmodule Calendrical.Interval do
   * `{:error, %Calendrical.MissingFieldsError{}}` for a date missing a
     field.
 
+  * `{:error, exception}` for a map without a year, month and day, a
+    `Calendrical.MissingFieldsError`, for a calendar that is not a
+    calendar module, a `Calendrical.InvalidCalendarModuleError`, or for a
+    value that is not a date, a `Calendrical.InvalidArgumentError`.
+
   ### Examples
 
       iex> Calendrical.Interval.day(~D[2019-06-15])
@@ -485,14 +539,19 @@ defmodule Calendrical.Interval do
   @spec day(Date.t()) :: Date.Range.t() | Calendrical.date_error()
 
   def day(%{calendar: Calendar.ISO} = date) do
-    %{date | calendar: Calendrical.Gregorian}
-    |> day()
-    |> coerce_iso_calendar()
+    with {:ok, date} <-
+           Calendrical.with_calendar(date, Calendrical.Gregorian, {__MODULE__, :day, 1}) do
+      date
+      |> day()
+      |> coerce_iso_calendar()
+    end
   end
 
   def day(date) do
-    with :ok <- whole_date(date, "day") do
-      Date.range(date, date)
+    with {:ok, date} <- interval_date(date, :day) do
+      with :ok <- whole_date(date, "day") do
+        Date.range(date, date)
+      end
     end
   end
 
@@ -566,13 +625,14 @@ defmodule Calendrical.Interval do
 
   # The ordinal day is counted through the year's own range; a day that is
   # missing is reported as the year is, and one that is no ordinal is no date.
-  defp day_in_year(_calendar, year, nil),
-    do:
-      {:error,
-       Calendrical.MissingFieldsError.exception(function: "day", fields: [year: year, day: nil])}
+  defp day_in_year(_calendar, year, nil) do
+    {:error,
+     Calendrical.MissingFieldsError.exception(function: "day", fields: [year: year, day: nil])}
+  end
 
-  defp day_in_year(calendar, year, day) when not is_integer(day),
-    do: invalid_date(calendar, year: year, day_of_year: day)
+  defp day_in_year(calendar, year, day) when not is_integer(day) do
+    invalid_date(calendar, year: year, day_of_year: day)
+  end
 
   defp day_in_year(calendar, year, day) do
     with %Date.Range{first_in_iso_days: first, last_in_iso_days: last} <- calendar.year(year) do
@@ -585,8 +645,9 @@ defmodule Calendrical.Interval do
     day(struct!(Date, year: year, month: month, day: day, calendar: calendar))
   end
 
-  defp day_of_the_year(_iso_days, day, _last, calendar, year),
-    do: invalid_date(calendar, year: year, day_of_year: day)
+  defp day_of_the_year(_iso_days, day, _last, calendar, year) do
+    invalid_date(calendar, year: year, day_of_year: day)
+  end
 
   defp invalid_date(calendar, value) do
     {:error, Calendrical.InvalidDateError.exception(calendar: calendar, value: value)}
@@ -619,6 +680,9 @@ defmodule Calendrical.Interval do
 
   * An atom representing the relationship of `range_1` to `range_2`.
 
+  * `{:error, %Calendrical.InvalidArgumentError{}}` for an argument
+    that is not a `t:Date.Range.t/0`.
+
   ### Examples
 
       iex> Calendrical.Interval.compare Calendrical.Interval.day(~D[2019-01-01]),
@@ -643,7 +707,7 @@ defmodule Calendrical.Interval do
 
   """
   @spec compare(range_1 :: Date.Range.t(), range_2 :: Date.Range.t()) ::
-          Calendrical.interval_relation()
+          Calendrical.interval_relation() | {:error, Exception.t()}
 
   def compare(
         %Date.Range{first_in_iso_days: first, last_in_iso_days: last},
@@ -692,24 +756,33 @@ defmodule Calendrical.Interval do
     end
   end
 
+  def compare(%Date.Range{}, range_2) do
+    {:error, invalid_argument(:compare, 2, :range_2, range_2)}
+  end
+
+  def compare(range_1, _range_2) do
+    {:error, invalid_argument(:compare, 2, :range_1, range_1)}
+  end
+
   @doc false
   def to_iso_calendar(%Date.Range{first: first, last: last}) do
     Date.range(Date.convert!(first, Calendar.ISO), Date.convert!(last, Calendar.ISO))
   end
 
   @doc false
-  def coerce_iso_calendar(%Date.Range{first: first, last: last}) do
-    first = %{first | calendar: Calendar.ISO}
-    last = %{last | calendar: Calendar.ISO}
-    Date.range(first, last)
+  def coerce_iso_calendar(%Date.Range{} = range) do
+    to_iso_calendar(range)
   end
 
-  def coerce_iso_calendar({:error, _reason} = error), do: error
+  def coerce_iso_calendar({:error, _reason} = error) do
+    error
+  end
 
   # `Calendar.ISO` answers as `Calendrical.Gregorian`, whose dates are its
   # dates, as the date forms of these functions treat it.
-  defp in_calendar(Calendar.ISO, interval),
-    do: Calendrical.Gregorian |> interval.() |> coerce_iso_calendar()
+  defp in_calendar(Calendar.ISO, interval) do
+    Calendrical.Gregorian |> interval.() |> coerce_iso_calendar()
+  end
 
   # A calendar the caller names is a calendar module; anything else, a
   # CLDR calendar type such as `:gregorian` included, is an error.
@@ -717,5 +790,37 @@ defmodule Calendrical.Interval do
     with {:ok, calendar} <- Calendrical.validate_calendar(calendar) do
       interval.(calendar)
     end
+  end
+
+  # A date an interval is found from: a map with a year, month and day,
+  # and a calendar module.
+  defp interval_date(%{year: _, month: _, day: _, calendar: calendar} = date, _function) do
+    if Calendrical.calendar_module?(calendar) do
+      {:ok, date}
+    else
+      {:error, Calendrical.invalid_calendar_error(calendar)}
+    end
+  end
+
+  defp interval_date(%{} = date, function) do
+    {:error,
+     Calendrical.missing_date_error(
+       Atom.to_string(function),
+       Map.get(date, :year),
+       Map.get(date, :month),
+       Map.get(date, :day)
+     )}
+  end
+
+  defp interval_date(date, function) do
+    {:error, invalid_argument(function, 1, :date, date)}
+  end
+
+  defp invalid_argument(function, arity, argument, value) do
+    Calendrical.InvalidArgumentError.exception(
+      function: {__MODULE__, function, arity},
+      argument: argument,
+      value: value
+    )
   end
 end

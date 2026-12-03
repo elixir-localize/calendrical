@@ -58,6 +58,9 @@ defmodule Calendrical.Month do
   the calendar's CLDR data, with `{month, :leap}` where the name has a
   leap form.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -89,9 +92,11 @@ defmodule Calendrical.Month do
   @spec cldr_month(calendar, Calendar.year(), Calendar.month()) ::
           traditional_month() | {:error, Exception.t()}
   def cldr_month(calendar, year, month) do
-    if month_of_year?(calendar, year, month),
-      do: cldr_month!(calendar, year, month),
-      else: {:error, no_such_month(calendar, year, month)}
+    if month_of_year?(calendar, year, month) do
+      cldr_month!(calendar, year, month)
+    else
+      {:error, no_such_month(calendar, year, month)}
+    end
   end
 
   defp cldr_month!(calendar, year, month) do
@@ -134,6 +139,9 @@ defmodule Calendrical.Month do
   A Hebrew month is its own number, since which name a place carries
   there depends on the year.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -169,11 +177,16 @@ defmodule Calendrical.Month do
     end
   end
 
-  def cldr_month(_calendar, month), do: month
+  def cldr_month(_calendar, month) do
+    month
+  end
 
   @doc """
   Returns the month a CLDR month is written with in a year: the inverse
   of `cldr_month/3` for the figures a date is written with.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   A month's name and its figure are one number in every calendar but the
   Hebrew, where CLDR numbers Nisan 8 in every year and a date writes it
@@ -239,6 +252,9 @@ defmodule Calendrical.Month do
   Returns a month of a year as the calendar's culture names it: its
   traditional number, or `{month, :leap}` for a leap month.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -264,27 +280,38 @@ defmodule Calendrical.Month do
   @spec traditional_month(calendar, Calendar.year(), Calendar.month()) ::
           traditional_month() | {:error, Exception.t()}
   def traditional_month(calendar, year, month) when is_integer(year) and is_integer(month) do
-    if month_of_year?(calendar, year, month),
-      do: traditional(month, calendar.leap_month(year)),
-      else: {:error, no_such_month(calendar, year, month)}
+    if month_of_year?(calendar, year, month) do
+      traditional(month, calendar.leap_month(year))
+    else
+      {:error, no_such_month(calendar, year, month)}
+    end
   end
 
-  def traditional_month(calendar, year, month), do: {:error, no_such_month(calendar, year, month)}
+  def traditional_month(calendar, year, month) do
+    {:error, no_such_month(calendar, year, month)}
+  end
 
   # The traditional number of a position: the position itself before the
   # leap month, the leap month named for the month it follows, and one less
   # than the position after it.
-  defp traditional(position, leap_month) when is_integer(leap_month) and position == leap_month,
-    do: {position - 1, :leap}
+  defp traditional(position, leap_month) when is_integer(leap_month) and position == leap_month do
+    {position - 1, :leap}
+  end
 
-  defp traditional(position, leap_month) when is_integer(leap_month) and position > leap_month,
-    do: position - 1
+  defp traditional(position, leap_month) when is_integer(leap_month) and position > leap_month do
+    position - 1
+  end
 
-  defp traditional(position, _leap_month), do: position
+  defp traditional(position, _leap_month) do
+    position
+  end
 
   @doc """
   Returns the position in a year of a month the calendar's culture
   names: the inverse of `traditional_month/3`.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -318,11 +345,15 @@ defmodule Calendrical.Month do
     end
   end
 
-  def month_from_traditional(calendar, year, traditional_month),
-    do: {:error, no_such_month(calendar, year, traditional_month)}
+  def month_from_traditional(calendar, year, traditional_month) do
+    {:error, no_such_month(calendar, year, traditional_month)}
+  end
 
   @doc """
   Returns a year's months in order, as the calendar's culture names them.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -347,11 +378,16 @@ defmodule Calendrical.Month do
     Enum.map(positions(calendar, year), &traditional(&1, leap_month))
   end
 
-  def traditional_months(_calendar, _year), do: []
+  def traditional_months(_calendar, _year) do
+    []
+  end
 
   @doc """
   Returns the position of a year's leap month, or `nil` where the year
   has none.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -376,12 +412,20 @@ defmodule Calendrical.Month do
 
   """
   @spec leap_month(calendar, Calendar.year()) :: Calendar.month() | nil
-  def leap_month(calendar, year) when is_integer(year), do: calendar.leap_month(year)
-  def leap_month(_calendar, _year), do: nil
+  def leap_month(calendar, year) when is_integer(year) do
+    calendar.leap_month(year)
+  end
+
+  def leap_month(_calendar, _year) do
+    nil
+  end
 
   @doc """
   Returns the traditional number of the month a year's leap month
   follows, or `nil` where the year has none.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -412,6 +456,9 @@ defmodule Calendrical.Month do
 
   @doc """
   Returns the months a year has, as runs of their numbers in order.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -448,7 +495,9 @@ defmodule Calendrical.Month do
     end
   end
 
-  def month_numbers(_calendar, _year), do: []
+  def month_numbers(_calendar, _year) do
+    []
+  end
 
   # Whether a month of a composite calendar's year has a day of its own.
   defp month_with_days?(calendar, year, month) do
@@ -458,6 +507,9 @@ defmodule Calendrical.Month do
   @doc """
   Returns the days a month of a year has, as runs of their numbers in
   order.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -493,10 +545,14 @@ defmodule Calendrical.Month do
     end
   end
 
-  def day_numbers(_calendar, _year, _month), do: []
+  def day_numbers(_calendar, _year, _month) do
+    []
+  end
 
   # Consecutive integers as ranges.
-  defp runs([]), do: []
+  defp runs([]) do
+    []
+  end
 
   defp runs(numbers) do
     numbers
@@ -504,14 +560,31 @@ defmodule Calendrical.Month do
     |> Enum.map(fn {first, last} -> first..last//1 end)
   end
 
-  defp run_chunk(number, nil), do: {:cont, {number, number}}
-  defp run_chunk(number, {first, last}) when number == last + 1, do: {:cont, {first, number}}
-  defp run_chunk(number, run), do: {:cont, run, {number, number}}
-  defp run_after(nil), do: {:cont, []}
-  defp run_after(run), do: {:cont, run, []}
+  defp run_chunk(number, nil) do
+    {:cont, {number, number}}
+  end
+
+  defp run_chunk(number, {first, last}) when number == last + 1 do
+    {:cont, {first, number}}
+  end
+
+  defp run_chunk(number, run) do
+    {:cont, run, {number, number}}
+  end
+
+  defp run_after(nil) do
+    {:cont, []}
+  end
+
+  defp run_after(run) do
+    {:cont, run, []}
+  end
 
   @doc """
   Returns the fewest and the most months a year of the calendar has.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -546,6 +619,9 @@ defmodule Calendrical.Month do
   Returns the fewest and the most days a month of the calendar has in
   any year.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   ### Arguments
 
   * `calendar` is a calendar module.
@@ -578,12 +654,17 @@ defmodule Calendrical.Month do
     end
   end
 
-  def days_in_month_bounds(calendar, month), do: {:error, no_such_month(calendar, nil, month)}
+  def days_in_month_bounds(calendar, month) do
+    {:error, no_such_month(calendar, nil, month)}
+  end
 
   @doc """
   Returns the number of days a month of the calendar has without a year:
   a count where the month has as many in every year, and
   `{:ambiguous, range}` where its length depends on the year.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -619,7 +700,9 @@ defmodule Calendrical.Month do
     end
   end
 
-  def days_in_month(calendar, month), do: days_not_defined(calendar, month)
+  def days_in_month(calendar, month) do
+    days_not_defined(calendar, month)
+  end
 
   defp days_not_defined(calendar, month) do
     {:error,
@@ -636,6 +719,9 @@ defmodule Calendrical.Month do
   its years over one cycle of its years where it has one and otherwise
   over thirty years from the year that holds 1 January 2000. A sample is
   kept in Calendrical's cache table while `Calendrical.Supervisor` runs.
+
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
 
   ### Arguments
 
@@ -670,9 +756,11 @@ defmodule Calendrical.Month do
     {_fewest, most} = calendar.info().months_in_year
 
     members =
-      if Common.composite?(calendar),
-        do: Enum.map(calendar.info().members, &elem(&1, 1)),
-        else: []
+      if Common.composite?(calendar) do
+        Enum.map(calendar.info().members, &elem(&1, 1))
+      else
+        []
+      end
 
     for month <- 1..most//1, into: %{} do
       lengths =
@@ -698,13 +786,23 @@ defmodule Calendrical.Month do
 
   # One length, a range where every length between the fewest and the most
   # occurs, and otherwise the list of the lengths that do.
-  defp length_of([]), do: nil
-  defp length_of([days]), do: days
+  defp length_of([]) do
+    nil
+  end
+
+  defp length_of([days]) do
+    days
+  end
 
   defp length_of(lengths) do
     sorted = Enum.sort(lengths)
     range = List.first(sorted)..List.last(sorted)//1
-    if Enum.to_list(range) == sorted, do: range, else: sorted
+
+    if Enum.to_list(range) == sorted do
+      range
+    else
+      sorted
+    end
   end
 
   # The years sampled: one cycle from year 1 where the years run in one, the
@@ -742,6 +840,9 @@ defmodule Calendrical.Month do
   @doc """
   Returns the days of a named month of a year, in the order of time.
 
+  This is an internal function: a calendar's callback calls it with the
+  calendar itself, and it does not check its arguments.
+
   A calendar that counts its months from the year's first day can split
   the month that names them: `Calendrical.Julian.March25` begins its year
   on 25 March, so its March is two counted months.
@@ -776,11 +877,18 @@ defmodule Calendrical.Month do
         do: days
   end
 
-  def named_month(_calendar, _year, _named_month), do: []
+  def named_month(_calendar, _year, _named_month) do
+    []
+  end
 
   # The number a CLDR month is named by, whether or not it is a leap month.
-  defp named({month, :leap}), do: month
-  defp named(month), do: month
+  defp named({month, :leap}) do
+    month
+  end
+
+  defp named(month) do
+    month
+  end
 
   @doc false
   # Whether a day names a day of the month for a question that needs no
@@ -789,10 +897,12 @@ defmodule Calendrical.Month do
   # date without a day is asked about as the 1st.
   def day_in_month?(calendar, year, month, day) when is_integer(day) and day >= 1 do
     calendar.valid_date?(year, month, day) or
-      (day == 1 and day_numbers(calendar, year, month) != [])
+      (day == 1 and match?([_ | _], day_numbers(calendar, year, month)))
   end
 
-  def day_in_month?(_calendar, _year, _month, _day), do: false
+  def day_in_month?(_calendar, _year, _month, _day) do
+    false
+  end
 
   # The positions a year has, in order.
   defp positions(calendar, year) do
@@ -803,7 +913,9 @@ defmodule Calendrical.Month do
     Enum.any?(month_numbers(calendar, year), &(month in &1))
   end
 
-  defp month_of_year?(_calendar, _year, _month), do: false
+  defp month_of_year?(_calendar, _year, _month) do
+    false
+  end
 
   defp no_such_month(calendar, year, month) do
     Calendrical.InvalidMonthError.exception(calendar: calendar, year: year, month: month)

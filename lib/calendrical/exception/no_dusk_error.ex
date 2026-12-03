@@ -39,6 +39,11 @@ defmodule Calendrical.NoDuskError do
   end
 
   # A place is written by its coordinates, as `{longitude, latitude}`.
-  defp place(%{coordinates: coordinates}), do: inspect(coordinates)
-  defp place(location), do: inspect(location)
+  defp place(%{coordinates: coordinates}) do
+    inspect(coordinates)
+  end
+
+  defp place(location) do
+    inspect(location)
+  end
 end

@@ -50,6 +50,11 @@ defmodule Calendrical.Formatter.HTML.Week do
     Basic.day_html(" ", @week_class)
   end
 
-  defp lpad(<<x::bytes-1>>), do: "0" <> x
-  defp lpad(x), do: x
+  defp lpad(<<x::bytes-1>>) do
+    "0" <> x
+  end
+
+  defp lpad(x) do
+    x
+  end
 end

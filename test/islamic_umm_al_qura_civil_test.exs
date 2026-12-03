@@ -19,9 +19,17 @@ defmodule Calendrical.Islamic.UmmAlQuraCivilTest do
 
   @epoch 227_380
 
-  defp year_start(year), do: @epoch + (year - 1) * 354 + Integer.floor_div(3 + 11 * year, 30)
-  defp month_start(year, month), do: year_start(year) + div(59 * (month - 1) + 1, 2)
-  defp leap_year?(year), do: Integer.mod(14 + 11 * year, 30) < 11
+  defp year_start(year) do
+    @epoch + (year - 1) * 354 + Integer.floor_div(3 + 11 * year, 30)
+  end
+
+  defp month_start(year, month) do
+    year_start(year) + div(59 * (month - 1) + 1, 2)
+  end
+
+  defp leap_year?(year) do
+    Integer.mod(14 + 11 * year, 30) < 11
+  end
 
   test "the years outside the tables are ICU's civil years" do
     for year <- Enum.concat(-1000..0, 1601..2500) do

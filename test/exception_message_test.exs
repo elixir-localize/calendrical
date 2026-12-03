@@ -24,6 +24,10 @@ defmodule Calendrical.ExceptionMessageTest do
      "The two values must be in the same time zone. Found {$from} and {$to}",
      "The two values must be in the same time zone. " <>
        "Found ~U[2026-01-01 00:00:00Z] and \"Australia/Sydney\""},
+    {Calendrical.InvalidArgumentError,
+     [function: {Calendrical, :day_of_week, 1}, argument: :date, value: nil], "argument",
+     "{$function} cannot take {$value} as its {$argument}",
+     "Calendrical.day_of_week/1 cannot take nil as its date"},
     {Calendrical.InvalidCalendarModuleError, [module: NotACalendar], "calendar",
      "{$module} is not a calendar module.", "NotACalendar is not a calendar module."},
     {Calendrical.InvalidOptionValueError, [option: :day_start, value: :bogus], "option",
@@ -323,7 +327,7 @@ defmodule Calendrical.ExceptionMessageTest do
 
           assert Localize.Message.canonical_message(msgid, pretty: false) == {:ok, msgid}
           refute msgid =~ "%{"
-          assert ["elixir-autogen", "icu-format"] -- List.flatten(message.flags) == []
+          assert [] = ["elixir-autogen", "icu-format"] -- List.flatten(message.flags)
 
           {message.msgctxt |> List.wrap() |> IO.iodata_to_binary(), msgid}
         end

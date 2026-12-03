@@ -48,7 +48,7 @@ defmodule Calendrical.Kernel.Test do
     assert Calendrical.Hebrew.date_from_written_date(5786, 7, 15) == {:ok, {5786, 7, 15}}
     assert Calendrical.Hebrew.date_from_written_date(5786, 13, 1) == {:error, :invalid_date}
     assert Calendrical.Hebrew.leap_month(5787) == 6
-    assert Calendrical.Hebrew.leap_month(5786) == nil
+    assert is_nil(Calendrical.Hebrew.leap_month(5786))
   end
 
   test "a lunisolar date is written with its traditional month" do

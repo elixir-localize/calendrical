@@ -18,11 +18,13 @@ A Calendrical calendar implements Elixir's `Calendar` behaviour and the eight ca
 
 Every other answer is derived from the kernel and the primitives by the derived API, `Calendrical.Month`, `Calendrical.Week`, `Calendrical.Period`, `Calendrical.Era` and `Calendrical.Shift`, plain functions that take the calendar first. They are internals: each is called by a calendar's own callback with the calendar itself, and does not check the module it is given. Every calendar carries those answers as functions of its own module, so a consumer that holds only a calendar module, as Localize does, asks the calendar any question:
 
-    iex> Calendrical.Hebrew.month_of_year(5786, 7, 1)
-    8
+```elixir
+iex> Calendrical.Hebrew.month_of_year(5786, 7, 1)
+8
 
-    iex> Calendrical.Month.cldr_month(Calendrical.Hebrew, 5786, 7)
-    8
+iex> Calendrical.Month.cldr_month(Calendrical.Hebrew, 5786, 7)
+8
+```
 
 ## `use Calendrical.Calendar`: a hand-written calendar
 
@@ -179,7 +181,7 @@ end
 
 * `:cldr_calendar_type` and `:era_calendar_type` — the naming facts, `:chinese` by default.
 
-The maker supplies the whole kernel from `Calendrical.Lunisolar`, and `new/3`, `new!/3`, `leap_month?/2`, `gregorian_date_for_lunar/3` and `new_year_for_gregorian_year/1` beside it. A module keeps its own extras, as the festivals.
+The maker supplies the whole kernel from `Calendrical.Lunisolar`, and `new/3`, `new!/3`, `leap_month?/2`, `gregorian_date_for_lunar/3` and `new_year_for_gregorian_year/1` beside it, each returning `{:ok, date}` with a raising `!` variant. A module keeps its own extras, as the festivals.
 
 ## `use Calendrical.Composite`: calendars in sequence
 

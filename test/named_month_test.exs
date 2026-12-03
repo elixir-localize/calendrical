@@ -31,7 +31,7 @@ defmodule Calendrical.NamedMonthTest do
                  )
                ]
 
-      assert Calendrical.Gregorian.named_month(2026, 14) == []
+      assert [] = Calendrical.Gregorian.named_month(2026, 14)
     end
 
     test "is the days of the month whose dates are of the name, in the Hebrew calendar" do

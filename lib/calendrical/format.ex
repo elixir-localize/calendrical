@@ -69,7 +69,7 @@ defmodule Calendrical.Format do
 
   ### Arguments
 
-  * `formatter` is a module name.
+  * `formatter` is a module name. Any other term is not a formatter.
 
   ### Returns
 
@@ -84,9 +84,13 @@ defmodule Calendrical.Format do
       false
 
   """
-  @spec formatter_module?(module()) :: boolean()
-  def formatter_module?(formatter) do
+  @spec formatter_module?(term()) :: boolean()
+  def formatter_module?(formatter) when is_atom(formatter) do
     Code.ensure_loaded?(formatter) && function_exported?(formatter, :format_year, 3)
+  end
+
+  def formatter_module?(_formatter) do
+    false
   end
 
   @doc """
@@ -117,7 +121,9 @@ defmodule Calendrical.Format do
   * The value returned by the `format_year/3` callback of the configured
     formatter. The built-in formatters return a string.
 
-  * `{:error, exception}` if the options are invalid.
+  * `{:error, exception}` if the options are invalid, or a
+    `Calendrical.InvalidArgumentError` for a `year` that is not an
+    integer or `options` that are not a keyword list.
 
   ### Examples
 
@@ -134,19 +140,27 @@ defmodule Calendrical.Format do
 
   def year(year, options \\ [])
 
-  def year(year, options) when is_list(options) do
+  def year(year, options) when is_integer(year) and is_list(options) do
     with {:ok, options} <- Options.validate_options(options) do
       year(year, options)
     end
   end
 
-  def year(year, %Options{} = options) do
+  def year(year, %Options{} = options) when is_integer(year) do
     %Options{calendar: calendar, formatter: formatter} = options
     range = 1..month_numbers(calendar, year)
 
     with {:ok, months} <- months(year, range, options) do
       formatter.format_year(months, year, options)
     end
+  end
+
+  def year(year, options) when is_integer(year) do
+    {:error, invalid_argument(:year, 2, :options, options)}
+  end
+
+  def year(year, _options) do
+    {:error, invalid_argument(:year, 2, :year, year)}
   end
 
   # A month the year does not have — Adar I outside a Hebrew leap year,
@@ -179,9 +193,11 @@ defmodule Calendrical.Format do
   # its leap month in place (the Hebrew Adar I is month 6 of 13) keeps
   # the leap year's numbers in a common year.
   defp month_numbers(calendar, year) do
-    if function_exported?(calendar, :months_in_leap_year, 0),
-      do: max(calendar.months_in_year(year), calendar.months_in_leap_year()),
-      else: calendar.months_in_year(year)
+    if function_exported?(calendar, :months_in_leap_year, 0) do
+      max(calendar.months_in_year(year), calendar.months_in_leap_year())
+    else
+      calendar.months_in_year(year)
+    end
   end
 
   @doc """
@@ -214,7 +230,9 @@ defmodule Calendrical.Format do
   * The value returned by the `format_month/4` callback of the configured
     formatter. The built-in formatters return a string.
 
-  * `{:error, exception}` if the options are invalid.
+  * `{:error, exception}` if the options are invalid, or a
+    `Calendrical.InvalidArgumentError` for a `year` or `month` that is
+    not an integer or `options` that are not a keyword list.
 
   ### Examples
 
@@ -230,18 +248,31 @@ defmodule Calendrical.Format do
 
   def month(year, month, options \\ [])
 
-  def month(year, month, options) when is_list(options) do
+  def month(year, month, options)
+      when is_integer(year) and is_integer(month) and is_list(options) do
     with {:ok, options} <- Options.validate_options(options) do
       month(year, month, options)
     end
   end
 
-  def month(year, month, %Options{} = options) do
+  def month(year, month, %Options{} = options) when is_integer(year) and is_integer(month) do
     %Options{calendar: calendar} = options
 
     with %Date.Range{} = days <- calendar.month(year, month) do
       month(year, month, days, calendar.calendar_base(), options)
     end
+  end
+
+  def month(year, month, options) when is_integer(year) and is_integer(month) do
+    {:error, invalid_argument(:month, 3, :options, options)}
+  end
+
+  def month(year, month, _options) when is_integer(year) do
+    {:error, invalid_argument(:month, 3, :month, month)}
+  end
+
+  def month(year, _month, _options) do
+    {:error, invalid_argument(:month, 3, :year, year)}
   end
 
   defp month(year, month, %Date.Range{first: date}, :month, options) do
@@ -291,8 +322,9 @@ defmodule Calendrical.Format do
          _date,
          days_in_week
        )
-       when last - first + 1 == days_in_week,
-       do: week
+       when last - first + 1 == days_in_week do
+    week
+  end
 
   defp full_week_holding(_short_week, date, days_in_week) do
     first = Date.shift(date, day: 1 - Date.day_of_week(date, :default))
@@ -323,5 +355,13 @@ defmodule Calendrical.Format do
   @doc false
   def invalid_date_error(date) do
     Calendrical.Formatter.InvalidDateError.exception(date: date)
+  end
+
+  defp invalid_argument(function, arity, argument, value) do
+    Calendrical.InvalidArgumentError.exception(
+      function: {__MODULE__, function, arity},
+      argument: argument,
+      value: value
+    )
   end
 end

@@ -441,7 +441,13 @@ defmodule CoverageArithmeticTest do
             Calendrical.Reform.England
           ],
           year <- [1750, 2026] do
-        year = if calendar == Calendrical.Hebrew, do: year + 3760, else: year
+        year =
+          if calendar == Calendrical.Hebrew do
+            year + 3760
+          else
+            year
+          end
+
         %Date.Range{first: first, last: last} = calendar.year(year)
         days_in_year = calendar.days_in_year(year)
 

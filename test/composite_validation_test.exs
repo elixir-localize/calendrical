@@ -54,7 +54,9 @@ defmodule Calendrical.CompositeValidationTest do
 
   defmodule NoCldrCalendar do
     @moduledoc false
-    def valid_date?(_year, _month, _day), do: true
+    def valid_date?(_year, _month, _day) do
+      true
+    end
   end
 
   # A calendar module that raises for a date it does not reach. It is a
@@ -67,20 +69,29 @@ defmodule Calendrical.CompositeValidationTest do
       cldr_calendar_type: :gregorian
 
     @impl true
-    def leap_year?(year), do: Calendar.ISO.leap_year?(year)
+    def leap_year?(year) do
+      Calendar.ISO.leap_year?(year)
+    end
 
     @impl true
-    def valid_date?(_year, _month, _day), do: true
+    def valid_date?(_year, _month, _day) do
+      true
+    end
 
     # It reaches no date after its year 0, which is where the tests ask it.
     @impl true
-    def date_to_iso_days(year, _month, _day) when year > 0,
-      do: raise(ArgumentError, "not reached")
+    def date_to_iso_days(year, _month, _day) when year > 0 do
+      raise(ArgumentError, "not reached")
+    end
 
-    def date_to_iso_days(year, month, day), do: Calendar.ISO.date_to_iso_days(year, month, day)
+    def date_to_iso_days(year, month, day) do
+      Calendar.ISO.date_to_iso_days(year, month, day)
+    end
 
     @impl true
-    def date_from_iso_days(iso_days), do: Calendar.ISO.date_from_iso_days(iso_days)
+    def date_from_iso_days(iso_days) do
+      Calendar.ISO.date_from_iso_days(iso_days)
+    end
   end
 
   describe "the list of changes of calendar" do
@@ -326,5 +337,7 @@ defmodule Calendrical.CompositeValidationTest do
     Date.new!(year, month, day, Calendrical.Julian)
   end
 
-  defp composite_reason({:error, %Calendrical.InvalidCompositeError{reason: reason}}), do: reason
+  defp composite_reason({:error, %Calendrical.InvalidCompositeError{reason: reason}}) do
+    reason
+  end
 end

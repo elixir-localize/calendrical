@@ -73,13 +73,13 @@ defmodule Calendrical.LunisolarTraditional.Test do
     test "leap_month/1 returns the ordinal position (1..13)" do
       assert Calendrical.LunarJapanese.leap_month(1210) == 8
       assert Calendrical.LunarJapanese.leap_month(1379) == 3
-      assert Calendrical.LunarJapanese.leap_month(1211) == nil
+      assert is_nil(Calendrical.LunarJapanese.leap_month(1211))
     end
 
     test "traditional_leap_month/1 returns the traditional number (1..12)" do
       assert Calendrical.LunarJapanese.traditional_leap_month(1210) == 7
       assert Calendrical.LunarJapanese.traditional_leap_month(1379) == 2
-      assert Calendrical.LunarJapanese.traditional_leap_month(1211) == nil
+      assert is_nil(Calendrical.LunarJapanese.traditional_leap_month(1211))
     end
   end
 
@@ -129,12 +129,12 @@ defmodule Calendrical.LunisolarTraditional.Test do
   describe "Calendrical.Chinese leap-month accessors" do
     test "leap_month/1 returns ordinal" do
       assert Calendrical.Chinese.leap_month(4660) == 3
-      assert Calendrical.Chinese.leap_month(4661) == nil
+      assert is_nil(Calendrical.Chinese.leap_month(4661))
     end
 
     test "traditional_leap_month/1 returns traditional" do
       assert Calendrical.Chinese.traditional_leap_month(4660) == 2
-      assert Calendrical.Chinese.traditional_leap_month(4661) == nil
+      assert is_nil(Calendrical.Chinese.traditional_leap_month(4661))
     end
   end
 
@@ -163,12 +163,12 @@ defmodule Calendrical.LunisolarTraditional.Test do
   describe "Calendrical.Korean leap-month accessors" do
     test "leap_month/1 returns ordinal" do
       assert Calendrical.Korean.leap_month(4356) == 3
-      assert Calendrical.Korean.leap_month(4357) == nil
+      assert is_nil(Calendrical.Korean.leap_month(4357))
     end
 
     test "traditional_leap_month/1 returns traditional" do
       assert Calendrical.Korean.traditional_leap_month(4356) == 2
-      assert Calendrical.Korean.traditional_leap_month(4357) == nil
+      assert is_nil(Calendrical.Korean.traditional_leap_month(4357))
     end
   end
 end

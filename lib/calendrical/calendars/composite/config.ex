@@ -59,7 +59,9 @@ defmodule Calendrical.Composite.Config do
   #
   # The calendars are asked about the dates given, and one that raises for
   # a date it does not reach is the reason.
-  def validate_options([]), do: refuse(:no_calendars_configured)
+  def validate_options([]) do
+    refuse(:no_calendars_configured)
+  end
 
   def validate_options(options) when is_list(options) do
     with :ok <- known_options(options),
@@ -93,9 +95,11 @@ defmodule Calendrical.Composite.Config do
   defp calendars(options) do
     case Keyword.fetch(options, :calendars) do
       {:ok, calendars} when is_list(calendars) ->
-        if List.improper?(calendars),
-          do: refuse(:must_be_a_list_of_dates, calendars),
-          else: {:ok, calendars}
+        if List.improper?(calendars) do
+          refuse(:must_be_a_list_of_dates, calendars)
+        else
+          {:ok, calendars}
+        end
 
       {:ok, calendar} ->
         {:ok, [calendar]}
@@ -120,12 +124,16 @@ defmodule Calendrical.Composite.Config do
   # Fields that are not integers are no date, whatever the calendar says.
   defp validate_date(date, calendar, year, month, day)
        when is_integer(year) and is_integer(month) and is_integer(day) do
-    if member(calendar).valid_date?(year, month, day),
-      do: :ok,
-      else: refuse(:invalid_date, date)
+    if member(calendar).valid_date?(year, month, day) do
+      :ok
+    else
+      refuse(:invalid_date, date)
+    end
   end
 
-  defp validate_date(date, _calendar, _year, _month, _day), do: refuse(:invalid_date, date)
+  defp validate_date(date, _calendar, _year, _month, _day) do
+    refuse(:invalid_date, date)
+  end
 
   # A calendar module is one `Calendrical.validate_calendar/1` takes for
   # one. It is waited for here where it is being compiled along with the
@@ -153,8 +161,13 @@ defmodule Calendrical.Composite.Config do
       Calendrical.Base.Common.calendar_behaviours?(calendar)
   end
 
-  defp member(Calendar.ISO), do: Calendrical.Gregorian
-  defp member(calendar), do: calendar
+  defp member(Calendar.ISO) do
+    Calendrical.Gregorian
+  end
+
+  defp member(calendar) do
+    calendar
+  end
 
   # Each change of calendar after the one before it: on a later day, and
   # in a year that is not numbered before the year of the day before it.
@@ -177,8 +190,9 @@ defmodule Calendrical.Composite.Config do
     end)
   end
 
-  defp refuse(reason, value \\ nil),
-    do: {:error, Calendrical.InvalidCompositeError.exception(reason: reason, value: value)}
+  defp refuse(reason, value \\ nil) do
+    {:error, Calendrical.InvalidCompositeError.exception(reason: reason, value: value)}
+  end
 
   @doc false
   # The segments of the time line, one per member calendar in order: the
@@ -200,14 +214,29 @@ defmodule Calendrical.Composite.Config do
       first? = index > 0
 
       %{
-        first: if(first?, do: first),
+        first:
+          if first? do
+            first
+          end,
         last: last,
         calendar: calendar,
         civil: civil,
-        first_year: if(first?, do: label_year(calendar, first)),
-        last_year: if(last, do: label_year(calendar, last)),
-        first_month: if(first?, do: civil_month(civil, first)),
-        last_month: if(last, do: civil_month(civil, last))
+        first_year:
+          if first? do
+            label_year(calendar, first)
+          end,
+        last_year:
+          if last do
+            label_year(calendar, last)
+          end,
+        first_month:
+          if first? do
+            civil_month(civil, first)
+          end,
+        last_month:
+          if last do
+            civil_month(civil, last)
+          end
       }
     end)
   end
@@ -220,9 +249,11 @@ defmodule Calendrical.Composite.Config do
   # days in the base calendar, which `base/0` names. Any
   # other calendar walks its own.
   defp civil_calendar(calendar) do
-    if Code.ensure_loaded?(calendar) and function_exported?(calendar, :base, 0),
-      do: calendar.base(),
-      else: calendar
+    if Code.ensure_loaded?(calendar) and function_exported?(calendar, :base, 0) do
+      calendar.base()
+    else
+      calendar
+    end
   end
 
   defp label_year(calendar, iso_days) do

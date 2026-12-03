@@ -85,7 +85,7 @@ defmodule Calendrical.Islamic.UmmAlQura.AstronomicalTest do
     unknown_failures =
       Enum.reject(failures, fn {_y, _m, _exp, _got, _diff, known?} -> known? end)
 
-    assert unknown_failures == [],
+    assert match?([], unknown_failures),
            "#{length(unknown_failures)} unexpected failures (#{correct}/#{length(entries)}, " <>
              "#{Float.round(accuracy, 1)}%):\n" <>
              Enum.map_join(unknown_failures, "\n", fn {y, m, exp, got, diff, _} ->
@@ -452,14 +452,18 @@ defmodule Calendrical.Islamic.UmmAlQura.AstronomicalTest do
 
     correct = length(entries) - length(failures)
 
-    if failures != [] do
-      flunk("""
-      #{length(failures)} of #{length(entries)} months failed \
-      (#{correct}/#{length(entries)} correct, \
-      #{Float.round(correct / length(entries) * 100, 1)}%):
+    case failures do
+      [] ->
+        :ok
 
-        #{Enum.join(failures, "\n  ")}
-      """)
+      [_ | _] ->
+        flunk("""
+        #{length(failures)} of #{length(entries)} months failed \
+        (#{correct}/#{length(entries)} correct, \
+        #{Float.round(correct / length(entries) * 100, 1)}%):
+
+          #{Enum.join(failures, "\n  ")}
+        """)
     end
   end
 

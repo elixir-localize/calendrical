@@ -88,7 +88,9 @@ defmodule Calendrical.Coptic do
   """
   @impl true
   @spec year_of_era(year, month, day) :: {year, 1} | Calendrical.date_error()
-  def year_of_era(year, _month, _day), do: {year, 1}
+  def year_of_era(year, _month, _day) do
+    {year, 1}
+  end
 
   @doc """
   Returns the day-of-era and era for the given Coptic `year`,

@@ -18,11 +18,13 @@ defmodule Calendrical.Base.Written do
 
   @doc false
   def own_date(calendar, year, month, day) do
-    if calendar.valid_date?(year, month, day),
-      do: {:ok, {year, month, day}},
+    if calendar.valid_date?(year, month, day) do
+      {:ok, {year, month, day}}
+    else
       # Localize's date parser reads this atom (see c:Calendrical.date_from_written_date/3).
       # credo:disable-for-next-line Calendrical.Credo.ErrorTuple
-      else: {:error, :invalid_date}
+      {:error, :invalid_date}
+    end
   end
 
   @doc false

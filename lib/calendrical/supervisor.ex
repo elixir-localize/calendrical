@@ -169,7 +169,7 @@ defmodule Calendrical.Supervisor do
 
   defp astro_started? do
     List.keymember?(Application.started_applications(), :astro, 0) or
-      Process.whereis(Astro.Supervisor) != nil
+      not is_nil(Process.whereis(Astro.Supervisor))
   end
 
   # A CLDR calendar type names no calendar module of its own, and Localize

@@ -18,7 +18,9 @@ defmodule Calendrical.PeriodsTest do
                 end)
               end).()
 
-  defp months(%Date.Range{first: first, last: last}), do: {first.month, last.month}
+  defp months(%Date.Range{first: first, last: last}) do
+    {first.month, last.month}
+  end
 
   describe "leap months" do
     test "a Hebrew leap year's Adar I and Adar II are in the second quarter" do
