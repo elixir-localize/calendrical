@@ -86,12 +86,14 @@ jobs:
         if: matrix.lint
         run: mix format --check-formatted
 
+      - name: Compile (warnings as errors)
+        run: mix compile --warnings-as-errors
+
+      # After the compile: the project's own CldrCalendarType check reads
+      # the calendar names from the compiled Calendrical.
       - name: Run credo
         if: matrix.lint
         run: mix credo --strict
-
-      - name: Compile (warnings as errors)
-        run: mix compile --warnings-as-errors
 
       # Coverage instrumentation is broken on OTP 27: cover's
       # line-counter transform of `x in @module_attribute` guards is
