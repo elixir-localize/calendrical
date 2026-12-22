@@ -730,7 +730,7 @@ defmodule Calendrical do
       when is_atom(calendar_module) and calendar_type in [:week, :month] do
     cond do
       calendar_module?(calendar_module) -> {:ok, calendar_module}
-      Code.ensure_loaded?(calendar_module) -> {:error, invalid_calendar_error(calendar_module)}
+      Code.ensure_loaded?(calendar_module) -> loaded_calendar(calendar_module)
       true -> Compiler.create_calendar(calendar_module, calendar_type, config)
     end
   end
@@ -5822,6 +5822,19 @@ defmodule Calendrical do
   @doc false
   def invalid_calendar_error(calendar_module) do
     Calendrical.InvalidCalendarModuleError.exception(module: calendar_module)
+  end
+
+  @doc false
+  # A module found loaded is the calendar asked for, or a module that is
+  # no calendar. It is asked again rather than taken from an earlier
+  # `calendar_module?/1`: another process may have finished creating it
+  # since, and a module that was no calendar then is not kept as one.
+  def loaded_calendar(calendar_module) do
+    if calendar_module?(calendar_module) do
+      {:ok, calendar_module}
+    else
+      {:error, invalid_calendar_error(calendar_module)}
+    end
   end
 
   @doc false

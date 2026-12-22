@@ -248,7 +248,7 @@ defmodule Calendrical.Composite do
         {:ok, calendar_module}
 
       Code.ensure_loaded?(calendar_module) ->
-        {:error, Calendrical.invalid_calendar_error(calendar_module)}
+        Calendrical.loaded_calendar(calendar_module)
 
       true ->
         create_calendar(calendar_module, options)

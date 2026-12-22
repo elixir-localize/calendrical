@@ -106,6 +106,22 @@ defmodule Calendrical.CalendarCreationTest do
                  env
                )
     end
+
+    # A module loaded already is answered only if it is a calendar: one
+    # that is no calendar, loaded by the time the server is asked, is
+    # refused as `Calendrical.new/3` refuses it.
+    test "refuses a module loaded already that is no calendar" do
+      env = Macro.Env.location(__ENV__)
+
+      assert {:error, %Calendrical.InvalidCalendarModuleError{module: Enum}} =
+               Calendrical.Compiler.create_module(Enum, quote(do: @compiled(true)), env)
+
+      assert {:ok, Creation.Month} =
+               Calendrical.new(Creation.Month, :month, year_begins: {4, 1})
+
+      assert {:ok, Creation.Month} =
+               Calendrical.Compiler.create_module(Creation.Month, quote(do: @compiled(true)), env)
+    end
   end
 
   describe "Calendrical.Reform.calendar_for/1" do
