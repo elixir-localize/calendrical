@@ -274,5 +274,5 @@ Full API documentation is available on [HexDocs](https://hexdocs.pm/calendrical)
 
 ## License
 
-Calendrical is released under the Apache License 2.0, and the Umm al-Qura month lengths for 1501 to 1600 AH it derives from ICU under the Unicode License V3; see [LICENSE.md](https://github.com/elixir-localize/calendrical/blob/v2.6.0/LICENSE.md).
+Calendrical is released under the Apache License 2.0, and the Umm al-Qura month lengths for 1501 to 1600 AH it derives from ICU under the Unicode License V3; see [LICENSE.md](https://github.com/elixir-localize/calendrical/blob/v2.6.1/LICENSE.md).
 
