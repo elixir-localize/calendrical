@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.0] — Unreleased
+
+### Removed
+
+* Support for Erlang/OTP 26: Calendrical now requires OTP 27 or later, on Elixir 1.17 or later, as Localize 1.19 does. An application that added the `json_polyfill` package for it can remove it.
+
 ## [2.6.1] — 2026-12-22
 
 ### Fixed

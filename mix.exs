@@ -193,15 +193,7 @@ defmodule Calendrical.MixProject do
       {:dialyxir, "~> 1.0", optional: true, only: [:dev, :test], runtime: false},
       {:credo, "~> 1.7", optional: true, only: [:dev, :test], runtime: false},
       {:stream_data, "~> 1.0", only: :test}
-    ] ++ maybe_json_polyfill()
-  end
-
-  defp maybe_json_polyfill do
-    if Code.ensure_loaded?(:json) do
-      []
-    else
-      [{:json_polyfill, "~> 0.2 or ~> 1.0", only: [:dev, :test]}]
-    end
+    ]
   end
 
   defp elixirc_paths(:test) do
